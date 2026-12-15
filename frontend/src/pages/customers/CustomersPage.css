@@ -1,0 +1,19 @@
+.customers-error {
+  margin-bottom: 14px;
+}
+
+.customer-name-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.customer-name-cell span {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.customer-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

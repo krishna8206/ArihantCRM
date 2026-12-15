@@ -1,0 +1,34 @@
+.badge-new {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.badge-hot {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.badge-warm {
+  background: var(--color-warning-bg);
+  color: #b45309;
+}
+
+.badge-cold {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.badge-success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.badge-danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.badge-neutral {
+  background: #f1f5f9;
+  color: #334155;
+}

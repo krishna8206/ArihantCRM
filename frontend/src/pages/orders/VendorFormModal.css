@@ -1,0 +1,17 @@
+.vendor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vendor-status-field {
+  justify-content: center;
+}
+
+.vendor-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}

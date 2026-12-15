@@ -1,0 +1,67 @@
+.followup-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: var(--space-section);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.followup-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.followup-tab-btn:hover {
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--color-primary);
+}
+
+.followup-tab-active,
+.followup-tab-active:hover {
+  background: linear-gradient(135deg, #1d428a 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -4px rgba(37, 99, 235, 0.4);
+}
+
+.followup-lead-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.followup-lead-cell span {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.followup-date-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.followup-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.followup-complete-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

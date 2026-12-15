@@ -1,0 +1,17 @@
+.ledger-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ledger-status-field {
+  justify-content: center;
+}
+
+.ledger-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}

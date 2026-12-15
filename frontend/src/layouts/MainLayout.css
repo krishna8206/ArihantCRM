@@ -1,0 +1,39 @@
+.main-layout {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  padding: var(--space-shell);
+  gap: var(--space-shell);
+  background:
+    radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(14, 165, 233, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 75% 88%, rgba(99, 102, 241, 0.14) 0%, transparent 42%),
+    linear-gradient(145deg, #eef3fb 0%, #e4ecf8 50%, #edf2fa 100%);
+  background-attachment: fixed;
+}
+
+.main-layout::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(rgba(29, 66, 138, 0.1) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.main-workspace {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-shell);
+}
+
+.main-content {
+  flex: 1;
+  padding: 0;
+  overflow-x: hidden;
+}

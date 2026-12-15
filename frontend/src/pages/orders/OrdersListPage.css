@@ -1,0 +1,51 @@
+.order-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.orders-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-section);
+  margin-bottom: var(--space-section);
+}
+
+.orders-error {
+  margin-bottom: 14px;
+}
+
+.order-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-cell span {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.order-delivery-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.order-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.order-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.order-bulk-bar span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+}

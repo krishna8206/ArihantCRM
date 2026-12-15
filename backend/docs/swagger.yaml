@@ -1,0 +1,203 @@
+openapi: 3.0.3
+info:
+  title: ArihantCRM Backend API
+  version: 1.0.0
+  description: >
+    End-to-end REST API for Arihant Engineering Works Customised Business Management Software
+    (Lead Management, Order & Vendor Management, Ledger Management, RBAC, Analytics, Notifications,
+    WhatsApp & Email Integrations).
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local Development Server
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - BearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+  /auth/login:
+    post:
+      summary: Authenticate user and obtain access + refresh tokens
+      security: []
+      responses:
+        '200':
+          description: Login successful
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token and issue new access token
+      security: []
+      responses:
+        '200':
+          description: Session refreshed
+  /auth/me:
+    get:
+      summary: Get current authenticated user profile and effective permissions
+      responses:
+        '200':
+          description: Profile fetched
+  /admin/users:
+    get:
+      summary: List users
+      responses:
+        '200':
+          description: Users retrieved
+    post:
+      summary: Create user
+      responses:
+        '201':
+          description: User created
+  /admin/roles:
+    get:
+      summary: List roles & module permissions
+      responses:
+        '200':
+          description: Roles retrieved
+  /admin/config:
+    get:
+      summary: Get configurable lead categories, stages, and order statuses
+      responses:
+        '200':
+          description: System configuration retrieved
+  /leads:
+    get:
+      summary: List leads with filters and pagination
+      responses:
+        '200':
+          description: Leads retrieved
+    post:
+      summary: Create lead enquiry
+      responses:
+        '201':
+          description: Lead created
+  /leads/pipeline:
+    get:
+      summary: Get stage-wise lead distribution and stalled leads
+      responses:
+        '200':
+          description: Pipeline summary retrieved
+  /leads/{id}/stage:
+    patch:
+      summary: Transition lead stage and log stage duration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Stage updated
+  /leads/bulk/import:
+    post:
+      summary: Bulk import leads from Excel/CSV
+      responses:
+        '201':
+          description: Bulk import processed
+  /leads/export/excel:
+    get:
+      summary: Export leads to Excel
+      responses:
+        '200':
+          description: Excel file stream
+  /follow-ups:
+    get:
+      summary: List upcoming, overdue, or completed follow-ups
+      responses:
+        '200':
+          description: Follow-ups retrieved
+    post:
+      summary: Schedule a follow-up for a lead
+      responses:
+        '201':
+          description: Follow-up scheduled
+  /vendors:
+    get:
+      summary: List vendors
+      responses:
+        '200':
+          description: Vendors retrieved
+    post:
+      summary: Create vendor
+      responses:
+        '201':
+          description: Vendor created
+  /orders:
+    get:
+      summary: List orders with filters and pagination
+      responses:
+        '200':
+          description: Orders retrieved
+    post:
+      summary: Create customer order
+      responses:
+        '201':
+          description: Order created
+  /orders/monitoring:
+    get:
+      summary: Get order status breakdown and delayed orders
+      responses:
+        '200':
+          description: Order monitoring summary
+  /ledger/accounts:
+    get:
+      summary: List customer/vendor ledger accounts
+      responses:
+        '200':
+          description: Accounts retrieved
+    post:
+      summary: Create customer/vendor ledger account
+      responses:
+        '201':
+          description: Account created
+  /ledger/transactions:
+    post:
+      summary: Record debit/credit/payment transaction and update running balance
+      responses:
+        '201':
+          description: Transaction recorded
+  /ledger/accounts/{id}/export/pdf:
+    get:
+      summary: Export ledger account statement as PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: PDF file stream
+  /dashboard:
+    get:
+      summary: Consolidated dashboard with module metrics, KPIs, and chart trends
+      responses:
+        '200':
+          description: Dashboard retrieved
+  /reports/leads:
+    get:
+      summary: Lead performance report (json, excel, or pdf)
+      responses:
+        '200':
+          description: Report generated
+  /communications/send:
+    post:
+      summary: Send WhatsApp or Email message associated with a Lead, Order, Vendor, or LedgerAccount
+      responses:
+        '201':
+          description: Communication logged
+  /notifications:
+    get:
+      summary: List user notifications and reminders
+      responses:
+        '200':
+          description: Notifications retrieved

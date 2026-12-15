@@ -1,0 +1,23 @@
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chart-card-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.chart-container {
+  width: 100%;
+  min-height: 250px;
+}
+
+.chart-empty {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  padding: 60px 0;
+  text-align: center;
+}

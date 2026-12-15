@@ -1,0 +1,62 @@
+.comm-timeline-card {
+  margin-top: var(--space-section);
+}
+
+.comm-timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.comm-timeline-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.comm-timeline-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.comm-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.comm-timeline-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.82);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.comm-timeline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.comm-timeline-badges {
+  display: flex;
+  gap: 6px;
+}
+
+.comm-timeline-top span,
+.comm-timeline-item > span {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.comm-timeline-item p {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}

@@ -1,0 +1,5 @@
+.confirm-dialog-message {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}

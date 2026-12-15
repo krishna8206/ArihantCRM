@@ -1,0 +1,6 @@
+.kpi-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-section);
+  margin-bottom: var(--space-section);
+}

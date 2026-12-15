@@ -1,0 +1,88 @@
+import { MODULES, PERMISSIONS } from './constants';
+
+export const NAVIGATION_ITEMS = [
+  {
+    label: 'Dashboard',
+    path: '/dashboard',
+    icon: 'LayoutDashboard',
+    module: MODULES.DASHBOARD,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Leads',
+    path: '/leads',
+    icon: 'Users',
+    module: MODULES.LEADS,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Lead Pipeline',
+    path: '/leads/pipeline',
+    icon: 'GitBranch',
+    module: MODULES.LEADS,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Follow-Ups',
+    path: '/follow-ups',
+    icon: 'CalendarClock',
+    module: MODULES.LEADS,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Customer Directory',
+    path: '/customers',
+    icon: 'Contact',
+    module: MODULES.CUSTOMERS,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Orders',
+    path: '/orders',
+    icon: 'Package',
+    module: MODULES.ORDERS,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Vendors',
+    path: '/vendors',
+    icon: 'Factory',
+    module: MODULES.VENDORS,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Ledger',
+    path: '/ledger',
+    icon: 'BookOpen',
+    module: MODULES.LEDGER,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Reports',
+    path: '/reports',
+    icon: 'BarChart3',
+    module: MODULES.REPORTS,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Role & Access',
+    path: '/admin/users',
+    icon: 'ShieldCheck',
+    module: MODULES.ADMIN,
+    permission: PERMISSIONS.VIEW,
+  },
+  {
+    label: 'Company Setting',
+    path: '/admin/settings',
+    icon: 'Settings',
+    module: MODULES.ADMIN,
+    permission: PERMISSIONS.MANAGE,
+  },
+  {
+    label: 'Activity Log',
+    path: '/admin/audit-logs',
+    icon: 'History',
+    module: MODULES.ADMIN,
+    permission: PERMISSIONS.MANAGE,
+  },
+];

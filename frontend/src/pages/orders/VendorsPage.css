@@ -1,0 +1,19 @@
+.vendors-error {
+  margin-bottom: 14px;
+}
+
+.vendor-name-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.vendor-name-cell span {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.vendor-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

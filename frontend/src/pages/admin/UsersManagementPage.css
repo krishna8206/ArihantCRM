@@ -1,0 +1,19 @@
+.user-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-cell span {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.users-error {
+  margin-bottom: 14px;
+}

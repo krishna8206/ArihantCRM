@@ -1,0 +1,29 @@
+.ledger-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ledger-detail-name-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ledger-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ledger-detail-error {
+  margin-bottom: var(--space-section);
+}
+
+.ledger-detail-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-section);
+  margin-bottom: var(--space-section);
+}
