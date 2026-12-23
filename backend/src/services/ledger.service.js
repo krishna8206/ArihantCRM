@@ -6,6 +6,17 @@ const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 const { buildExcelBuffer } = require('../utils/excelHandler');
 const { buildPdfBuffer } = require('../utils/pdfGenerator');
 
+function buildDateRangeFilter(startDate, endDate) {
+  const range = {};
+  if (startDate) range.$gte = new Date(startDate);
+  if (endDate) {
+    const end = new Date(endDate);
+    end.setUTCHours(23, 59, 59, 999);
+    range.$lte = end;
+  }
+  return range;
+}
+
 async function createAccount(payload, actorId) {
   const opening = Number(payload.openingBalance || 0);
   return LedgerAccount.create({
@@ -46,9 +57,7 @@ async function getAccountById(accountId, query = {}) {
 
   const txFilter = { ledgerAccount: account._id };
   if (query.startDate || query.endDate) {
-    txFilter.transactionDate = {};
-    if (query.startDate) txFilter.transactionDate.$gte = new Date(query.startDate);
-    if (query.endDate) txFilter.transactionDate.$lte = new Date(query.endDate);
+    txFilter.transactionDate = buildDateRangeFilter(query.startDate, query.endDate);
   }
 
   const transactions = await Transaction.find(txFilter)
@@ -118,9 +127,7 @@ async function listTransactions(query = {}) {
   if (query.ledgerAccountId) filter.ledgerAccount = query.ledgerAccountId;
   if (query.paymentMode) filter.paymentMode = query.paymentMode;
   if (query.startDate || query.endDate) {
-    filter.transactionDate = {};
-    if (query.startDate) filter.transactionDate.$gte = new Date(query.startDate);
-    if (query.endDate) filter.transactionDate.$lte = new Date(query.endDate);
+    filter.transactionDate = buildDateRangeFilter(query.startDate, query.endDate);
   }
 
   const [transactions, total] = await Promise.all([

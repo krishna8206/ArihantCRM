@@ -43,6 +43,27 @@ const leadSchema = new mongoose.Schema(
       trim: true,
       default: 'Direct',
     },
+    productName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    quantity: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isProspect: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    externalInquiryId: {
+      type: String,
+      trim: true,
+      sparse: true,
+      unique: true,
+    },
     requirementDetails: {
       type: String,
       trim: true,

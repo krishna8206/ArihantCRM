@@ -75,6 +75,16 @@ const systemConfigSchema = new mongoose.Schema(
       fromName: { type: String, default: '' },
       fromAddress: { type: String, default: '' },
     },
+    indiamartSettings: {
+      enabled: { type: Boolean, default: false },
+      endpointUrl: {
+        type: String,
+        default: 'https://mapi.indiamart.com/wservce/crm/crmListing/v2/',
+      },
+      apiKey: { type: String, default: '' },
+      lastSyncedAt: { type: Date, default: null },
+      lastSyncCount: { type: Number, default: 0 },
+    },
     updatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

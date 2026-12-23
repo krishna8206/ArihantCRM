@@ -45,6 +45,11 @@ export async function sendTestEmail(to) {
   return data;
 }
 
+export async function syncIndiaMartLeads() {
+  const { data } = await apiClient.post('/admin/config/indiamart-sync');
+  return data.data;
+}
+
 export async function listAuditLogs(params = {}) {
   const { data } = await apiClient.get('/admin/audit-logs', { params });
   return data;

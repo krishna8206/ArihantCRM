@@ -41,6 +41,8 @@ async function createOrder(payload, actorId) {
     ...payload,
     orderNumber,
     currentStatus,
+    vendorOrderStatus:
+      payload.vendorOrderStatus || (payload.assignedVendor ? 'Not Purchased' : ''),
     pricingInformation: pricing,
     createdBy: actorId,
   });

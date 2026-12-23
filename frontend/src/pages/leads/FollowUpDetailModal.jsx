@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, CheckCircle2, ExternalLink, User } from 'lucide-react';
+import { Calendar, CheckCircle2, ExternalLink, User, XCircle } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { formatDate, formatDateTime } from '../../utils/formatters';
+import { formatDate, formatDateTime, getFollowUpScheduleState } from '../../utils/formatters';
 import './FollowUpDetailModal.css';
 
 export function FollowUpDetailModal({
@@ -13,6 +13,7 @@ export function FollowUpDetailModal({
   leadFallback = null,
   canEdit = false,
   onMarkComplete = null,
+  onCancel = null,
 }) {
   const navigate = useNavigate();
   const [completionRemarks, setCompletionRemarks] = useState('');
@@ -21,20 +22,23 @@ export function FollowUpDetailModal({
   if (!followUp) return null;
 
   const leadInfo = followUp.lead || leadFallback;
-  const isOverdue =
-    followUp.status === 'Pending' && new Date(followUp.scheduledDate) < new Date();
+  const scheduleState = getFollowUpScheduleState(followUp.scheduledDate, followUp.status);
 
-  async function handleCompleteSubmit(e) {
-    e.preventDefault();
-    if (!onMarkComplete) return;
+  async function handleAction(actionFn) {
+    if (!actionFn) return;
     setSubmitting(true);
     try {
-      await onMarkComplete(followUp._id, completionRemarks);
+      await actionFn(followUp._id, completionRemarks);
       setCompletionRemarks('');
       onClose();
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleCompleteSubmit(e) {
+    e.preventDefault();
+    await handleAction(onMarkComplete);
   }
 
   return (
@@ -67,7 +71,8 @@ export function FollowUpDetailModal({
         <div className="followup-detail-top">
           <div className="followup-detail-badges">
             <StatusBadge label={followUp.status} />
-            {isOverdue && <StatusBadge label="Overdue" variant="badge-hot" />}
+            {scheduleState === 'overdue' && <StatusBadge label="Overdue" variant="badge-hot" />}
+            {scheduleState === 'today' && <StatusBadge label="Due Today" variant="badge-warm" />}
           </div>
           <span className="followup-detail-date">
             <Calendar size={14} /> Scheduled: {formatDate(followUp.scheduledDate)}
@@ -121,21 +126,44 @@ export function FollowUpDetailModal({
               </div>
             </>
           )}
+          {followUp.status === 'Cancelled' && (
+            <div>
+              <dt>Cancellation Remarks</dt>
+              <dd>{followUp.completionRemarks || '-'}</dd>
+            </div>
+          )}
         </dl>
 
-        {canEdit && followUp.status === 'Pending' && onMarkComplete && (
+        {canEdit && followUp.status === 'Pending' && (onMarkComplete || onCancel) && (
           <form className="followup-detail-complete-box" onSubmit={handleCompleteSubmit}>
-            <label className="form-label">Mark as Completed (Optional Remarks)</label>
+            <label className="form-label" htmlFor="followup-action-remarks">
+              Action Remarks (Optional)
+            </label>
             <textarea
+              id="followup-action-remarks"
               className="form-textarea"
               rows={2}
               value={completionRemarks}
               onChange={(e) => setCompletionRemarks(e.target.value)}
-              placeholder="Summary of discussion or outcome..."
+              placeholder="Summary of discussion, outcome, or cancellation reason..."
             />
-            <button type="submit" className="btn btn-primary btn-sm" disabled={submitting}>
-              <CheckCircle2 size={14} /> {submitting ? 'Saving...' : 'Mark Completed'}
-            </button>
+            <div className="followup-detail-action-row">
+              {onMarkComplete && (
+                <button type="submit" className="btn btn-primary btn-sm" disabled={submitting}>
+                  <CheckCircle2 size={14} /> {submitting ? 'Saving...' : 'Mark Completed'}
+                </button>
+              )}
+              {onCancel && (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  disabled={submitting}
+                  onClick={() => handleAction(onCancel)}
+                >
+                  <XCircle size={14} /> {submitting ? 'Saving...' : 'Cancel Follow-Up'}
+                </button>
+              )}
+            </div>
           </form>
         )}
       </div>

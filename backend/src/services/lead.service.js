@@ -104,10 +104,14 @@ function buildLeadFilter(query = {}) {
       { contactPerson: { $regex: query.search, $options: 'i' } },
       { mobileNumber: { $regex: query.search, $options: 'i' } },
       { email: { $regex: query.search, $options: 'i' } },
+      { productName: { $regex: query.search, $options: 'i' } },
     ];
   }
   if (query.category) filter.category = query.category;
   if (query.stage) filter.currentStage = query.stage;
+  if (query.leadSource) filter.leadSource = query.leadSource;
+  if (query.isProspect === 'true' || query.isProspect === true) filter.isProspect = true;
+  if (query.isProspect === 'false' || query.isProspect === false) filter.isProspect = { $ne: true };
   if (query.assignedTo) filter.assignedTo = query.assignedTo;
   if (query.startDate || query.endDate) {
     filter.leadCreationDate = {};
@@ -369,6 +373,8 @@ async function bulkImportLeads(fileBuffer, originalName, actorId) {
       email: String(data.email || '').trim().toLowerCase(),
       businessAddress: String(data.business_address || data.address || '').trim(),
       leadSource: String(data.lead_source || data.source || 'Bulk Import').trim(),
+      productName: String(data.product_name || data.product || '').trim(),
+      quantity: String(data.quantity || data.qty || '').trim(),
       requirementDetails: String(data.requirement_details || data.requirement || '').trim(),
       enquiryDescription: String(data.enquiry_description || '').trim(),
       category,

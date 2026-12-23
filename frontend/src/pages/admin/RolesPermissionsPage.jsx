@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, Save } from 'lucide-react';
 import { AdminLayoutTabs } from './AdminLayoutTabs';
 import { Modal } from '../../components/common/Modal';
@@ -16,12 +16,20 @@ function buildEmptyPermissionMap() {
   }, {});
 }
 
+function buildFullPermissionMap() {
+  return Object.values(MODULES).reduce((acc, mod) => {
+    acc[mod] = [...ALL_PERMISSIONS];
+    return acc;
+  }, {});
+}
+
 export function RolesPermissionsPage() {
   const { can } = useAuth();
   const canManage = can(MODULES.ADMIN, PERMISSIONS.MANAGE);
 
   const [roles, setRoles] = useState([]);
   const [selectedRole, setSelectedRole] = useState(null);
+  const selectedRoleIdRef = useRef(null);
   const [permissionsDraft, setPermissionsDraft] = useState(buildEmptyPermissionMap());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -32,18 +40,18 @@ export function RolesPermissionsPage() {
   const [newRoleName, setNewRoleName] = useState('');
   const [newRoleDesc, setNewRoleDesc] = useState('');
 
-  const fetchRoles = useCallback(async () => {
+  const fetchRoles = useCallback(async (preferredRoleId = null) => {
     setLoading(true);
     try {
       const data = await listRoles();
-      setRoles(data || []);
-      if (data?.length) {
-        setSelectedRole((prev) => {
-          const match = prev ? data.find((r) => r._id === prev._id) : null;
-          const active = match || data[0];
-          setPermissionsDraft({ ...buildEmptyPermissionMap(), ...(active.permissions || {}) });
-          return active;
-        });
+      const list = data || [];
+      setRoles(list);
+      if (list.length) {
+        const targetId = preferredRoleId || selectedRoleIdRef.current;
+        const active = (targetId ? list.find((r) => r._id === targetId) : null) || list[0];
+        selectedRoleIdRef.current = active._id;
+        setSelectedRole(active);
+        setPermissionsDraft({ ...buildEmptyPermissionMap(), ...(active.permissions || {}) });
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load roles.');
@@ -57,6 +65,7 @@ export function RolesPermissionsPage() {
   }, [fetchRoles]);
 
   function handleSelectRole(role) {
+    selectedRoleIdRef.current = role._id;
     setSelectedRole(role);
     setPermissionsDraft({ ...buildEmptyPermissionMap(), ...(role.permissions || {}) });
     setMessage('');
@@ -94,6 +103,7 @@ export function RolesPermissionsPage() {
   async function handleCreateRole(e) {
     e.preventDefault();
     setError('');
+    setMessage('');
     try {
       const created = await createRole({
         name: newRoleName,
@@ -103,8 +113,7 @@ export function RolesPermissionsPage() {
       setNewRoleOpen(false);
       setNewRoleName('');
       setNewRoleDesc('');
-      await fetchRoles();
-      handleSelectRole(created);
+      await fetchRoles(created._id);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create role.');
     }
@@ -165,14 +174,30 @@ export function RolesPermissionsPage() {
                     <p className="page-subtitle">{selectedRole.description}</p>
                   </div>
                   {canManage && (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleSaveMatrix}
-                      disabled={saving}
-                    >
-                      <Save size={15} /> {saving ? 'Saving...' : 'Save Permissions'}
-                    </button>
+                    <div className="roles-matrix-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setPermissionsDraft(buildFullPermissionMap())}
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setPermissionsDraft(buildEmptyPermissionMap())}
+                      >
+                        Clear All
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleSaveMatrix}
+                        disabled={saving}
+                      >
+                        <Save size={15} /> {saving ? 'Saving...' : 'Save Permissions'}
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -197,6 +222,7 @@ export function RolesPermissionsPage() {
                             <td key={perm} className="roles-check-cell">
                               <input
                                 type="checkbox"
+                                aria-label={`${mod} ${perm}`}
                                 checked={(permissionsDraft[mod] || []).includes(perm)}
                                 onChange={() => togglePermission(mod, perm)}
                                 disabled={!canManage}
@@ -232,8 +258,10 @@ export function RolesPermissionsPage() {
       >
         <form id="create-role-form" className="role-create-form" onSubmit={handleCreateRole}>
           <div className="form-field">
-            <label className="form-label">Role Name</label>
+            <label className="form-label" htmlFor="role-name-input">Role Name</label>
             <input
+              id="role-name-input"
+              name="name"
               type="text"
               className="form-input"
               value={newRoleName}
@@ -242,8 +270,10 @@ export function RolesPermissionsPage() {
             />
           </div>
           <div className="form-field">
-            <label className="form-label">Description</label>
+            <label className="form-label" htmlFor="role-desc-input">Description</label>
             <textarea
+              id="role-desc-input"
+              name="description"
               className="form-textarea"
               rows={3}
               value={newRoleDesc}

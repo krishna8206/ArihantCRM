@@ -31,6 +31,7 @@ const getAppConfig = asyncHandler(async (_req, res) => {
   const config = await adminService.getSystemConfig();
   const publicConfig = { ...config };
   delete publicConfig.emailSettings;
+  delete publicConfig.indiamartSettings;
   return ApiResponse.send(res, 200, publicConfig, 'Configuration fetched');
 });
 

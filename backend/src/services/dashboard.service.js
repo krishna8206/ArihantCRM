@@ -11,6 +11,7 @@ async function getConsolidatedDashboard() {
     totalLeads,
     leadByCategory,
     leadByStage,
+    leadBySource,
     pendingFollowUps,
     overdueFollowUps,
     leadTimingAgg,
@@ -36,6 +37,23 @@ async function getConsolidatedDashboard() {
           avgStageEnteredAt: { $avg: { $toLong: '$stageEnteredAt' } },
         },
       },
+    ]),
+    Lead.aggregate([
+      { $match: { isDeleted: false } },
+      {
+        $group: {
+          _id: { $ifNull: ['$leadSource', 'Direct'] },
+          totalLeads: { $sum: 1 },
+          qualifiedCount: {
+            $sum: { $cond: [{ $ne: ['$isProspect', true] }, 1, 0] },
+          },
+          convertedCount: {
+            $sum: { $cond: [{ $ne: ['$convertedAt', null] }, 1, 0] },
+          },
+          avgResponseMinutes: { $avg: '$responseTimeMinutes' },
+        },
+      },
+      { $sort: { totalLeads: -1 } },
     ]),
     FollowUp.countDocuments({ status: 'Pending', scheduledDate: { $gte: now } }),
     FollowUp.countDocuments({ status: 'Pending', scheduledDate: { $lt: now } }),
@@ -164,6 +182,16 @@ async function getConsolidatedDashboard() {
         avgPendingHours: s.avgStageEnteredAt
           ? Number(((nowMs - s.avgStageEnteredAt) / 3600000).toFixed(2))
           : 0,
+      })),
+      sourcePerformance: leadBySource.map((src) => ({
+        source: src._id || 'Direct',
+        totalLeads: src.totalLeads,
+        qualifiedCount: src.qualifiedCount,
+        convertedCount: src.convertedCount,
+        conversionRate: src.totalLeads
+          ? Number(((src.convertedCount / src.totalLeads) * 100).toFixed(1))
+          : 0,
+        avgResponseMinutes: Number((src.avgResponseMinutes || 0).toFixed(1)),
       })),
       convertedLeads: timing.convertedCount,
     },

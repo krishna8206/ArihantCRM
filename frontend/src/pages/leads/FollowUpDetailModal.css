@@ -83,3 +83,10 @@
   gap: 10px;
   align-items: flex-start;
 }
+
+.followup-detail-action-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -114,8 +114,10 @@ export function UserFormModal({ isOpen, onClose, onSubmit, roles = [], initialUs
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label">Full Name</label>
+            <label className="form-label" htmlFor="user-name">Full Name</label>
             <input
+              id="user-name"
+              name="name"
               type="text"
               className="form-input"
               value={name}
@@ -125,8 +127,10 @@ export function UserFormModal({ isOpen, onClose, onSubmit, roles = [], initialUs
           </div>
 
           <div className="form-field">
-            <label className="form-label">Email Address</label>
+            <label className="form-label" htmlFor="user-email">Email Address</label>
             <input
+              id="user-email"
+              name="email"
               type="email"
               className="form-input"
               value={email}
@@ -137,8 +141,10 @@ export function UserFormModal({ isOpen, onClose, onSubmit, roles = [], initialUs
           </div>
 
           <div className="form-field">
-            <label className="form-label">Mobile Number</label>
+            <label className="form-label" htmlFor="user-mobile">Mobile Number</label>
             <input
+              id="user-mobile"
+              name="mobile"
               type="text"
               className="form-input"
               value={mobile}
@@ -147,10 +153,12 @@ export function UserFormModal({ isOpen, onClose, onSubmit, roles = [], initialUs
           </div>
 
           <div className="form-field">
-            <label className="form-label">
+            <label className="form-label" htmlFor="user-password">
               {isEdit ? 'New Password (optional)' : 'Password'}
             </label>
             <input
+              id="user-password"
+              name="password"
               type="password"
               className="form-input"
               value={password}
@@ -161,7 +169,7 @@ export function UserFormModal({ isOpen, onClose, onSubmit, roles = [], initialUs
           </div>
 
           <div className="form-field">
-            <label className="form-label">Assigned Role</label>
+            <span className="form-label">Assigned Role</span>
             <GlassSelect
               value={roleId}
               onChange={setRoleId}
@@ -171,9 +179,11 @@ export function UserFormModal({ isOpen, onClose, onSubmit, roles = [], initialUs
           </div>
 
           <div className="form-field user-toggle-field">
-            <label className="form-label">Account Status</label>
-            <label className="user-checkbox-label">
+            <span className="form-label">Account Status</span>
+            <label className="user-checkbox-label" htmlFor="user-active">
               <input
+                id="user-active"
+                name="isActive"
                 type="checkbox"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
@@ -184,8 +194,10 @@ export function UserFormModal({ isOpen, onClose, onSubmit, roles = [], initialUs
         </div>
 
         <div className="user-custom-perms-box">
-          <label className="user-checkbox-label">
+          <label className="user-checkbox-label" htmlFor="user-custom-perms">
             <input
+              id="user-custom-perms"
+              name="useCustomPerms"
               type="checkbox"
               checked={useCustomPerms}
               onChange={(e) => setUseCustomPerms(e.target.checked)}

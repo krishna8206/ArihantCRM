@@ -17,6 +17,11 @@ router.post(
   validate(createVendorSchema),
   vendorController.createVendor
 );
+router.get(
+  '/purchase-board',
+  authorize(MODULES.VENDORS, PERMISSIONS.VIEW),
+  vendorController.getPurchaseBoard
+);
 router.get('/:id', authorize(MODULES.VENDORS, PERMISSIONS.VIEW), vendorController.getVendorById);
 router.patch(
   '/:id',

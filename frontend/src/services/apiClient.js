@@ -9,22 +9,69 @@ const apiClient = axios.create({
   },
 });
 
-let isRefreshing = false;
-let failedQueue = [];
+let refreshPromise = null;
 
-function processQueue(error, token = null) {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
+function getTokenExpiryMs(token) {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = atob(base64);
+    const payload = JSON.parse(json);
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
 }
 
-apiClient.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem('arihant_access_token');
+async function refreshAccessToken() {
+  if (refreshPromise) return refreshPromise;
+
+  const refreshToken = sessionStorage.getItem('arihant_refresh_token');
+  if (!refreshToken) {
+    sessionStorage.removeItem('arihant_access_token');
+    throw new Error('No refresh token available');
+  }
+
+  refreshPromise = axios
+    .post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
+    .then((res) => {
+      const { accessToken, refreshToken: nextRefresh } = res.data.data;
+      sessionStorage.setItem('arihant_access_token', accessToken);
+      sessionStorage.setItem('arihant_refresh_token', nextRefresh);
+      return accessToken;
+    })
+    .catch((err) => {
+      sessionStorage.removeItem('arihant_access_token');
+      sessionStorage.removeItem('arihant_refresh_token');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+      throw err;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
+
+apiClient.interceptors.request.use(async (config) => {
+  const url = config.url || '';
+  if (url.includes('/auth/login') || url.includes('/auth/refresh')) {
+    return config;
+  }
+
+  let token = sessionStorage.getItem('arihant_access_token');
+  const refreshToken = sessionStorage.getItem('arihant_refresh_token');
+
+  if (token && refreshToken) {
+    const expMs = getTokenExpiryMs(token);
+    if (expMs !== null && expMs - Date.now() < 60_000) {
+      token = await refreshAccessToken();
+    }
+  }
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -37,45 +84,20 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config;
     if (
       error.response?.status === 401 &&
+      originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url.includes('/auth/login') &&
-      !originalRequest.url.includes('/auth/refresh')
+      !originalRequest.url?.includes('/auth/login') &&
+      !originalRequest.url?.includes('/auth/refresh')
     ) {
-      const refreshToken = sessionStorage.getItem('arihant_refresh_token');
-      if (!refreshToken) {
+      if (!sessionStorage.getItem('arihant_refresh_token')) {
         sessionStorage.removeItem('arihant_access_token');
         return Promise.reject(error);
       }
 
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then((newToken) => {
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          return apiClient(originalRequest);
-        });
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const res = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
-        const { accessToken, refreshToken: nextRefresh } = res.data.data;
-        sessionStorage.setItem('arihant_access_token', accessToken);
-        sessionStorage.setItem('arihant_refresh_token', nextRefresh);
-        processQueue(null, accessToken);
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        sessionStorage.removeItem('arihant_access_token');
-        sessionStorage.removeItem('arihant_refresh_token');
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+      const newToken = await refreshAccessToken();
+      originalRequest.headers.Authorization = `Bearer ${newToken}`;
+      return apiClient(originalRequest);
     }
 
     return Promise.reject(error);

@@ -165,7 +165,24 @@ export function LedgerOverviewPage() {
     {
       key: 'currentBalance',
       header: 'Balance',
-      render: (row) => <strong>{formatCurrency(row.currentBalance)}</strong>,
+      render: (row) => {
+        const bal = Number(row.currentBalance || 0);
+        let statusLabel = 'Settled';
+        let variant = 'badge-converted';
+        if (bal > 0) {
+          statusLabel = row.accountType === 'Customer' ? 'Receivable' : 'Payable';
+          variant = 'badge-hot';
+        } else if (bal < 0) {
+          statusLabel = row.accountType === 'Customer' ? 'Advance' : 'Advance Paid';
+          variant = 'badge-new';
+        }
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <strong>{formatCurrency(bal)}</strong>
+            <StatusBadge label={statusLabel} variant={variant} />
+          </div>
+        );
+      },
     },
     {
       key: 'lastTransactionAt',

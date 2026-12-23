@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -13,10 +13,15 @@ import {
   CheckCircle2,
   MessageSquare,
   Mail,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { DataTable } from '../../components/common/DataTable';
 import { FilterBar } from '../../components/common/FilterBar';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { StatusDot, StatusDotLegend } from '../../components/common/StatusDot';
+import { EmptyState } from '../../components/common/EmptyState';
+import { Loader } from '../../components/common/Loader';
 import { KpiCard } from '../../components/common/KpiCard';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { BulkImportModal } from '../../components/bulk/BulkImportModal';
@@ -37,6 +42,7 @@ import {
   getOrderMonitoringSummary,
   listOrders,
   updateOrder,
+  updateOrderStatus,
 } from '../../services/orderService';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { triggerBlobDownload } from '../../utils/downloadHelper';
@@ -72,6 +78,9 @@ export function OrdersListPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState(null);
+  const [prefillOrder, setPrefillOrder] = useState(null);
+  const [viewMode, setViewMode] = useState('cards'); // cards | table
+  const [density, setDensity] = useState('compact'); // comfortable | compact
   const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -105,6 +114,33 @@ export function OrdersListPage() {
   useEffect(() => {
     fetchOrdersData();
   }, [fetchOrdersData]);
+
+  async function handleQuickStatusChange(orderId, nextStatus) {
+    try {
+      await updateOrderStatus(orderId, { status: nextStatus });
+      await fetchOrdersData();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update order status.');
+    }
+  }
+
+  const partyGroups = useMemo(() => {
+    const map = new Map();
+    for (const order of orders) {
+      const key = String(order.customerName || 'Unnamed Party').trim().toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          customerName: order.customerName || 'Unnamed Party',
+          companyDetails: order.companyDetails || '',
+          contactInformation: order.contactInformation || {},
+          items: [],
+        });
+      }
+      map.get(key).items.push(order);
+    }
+    return Array.from(map.values());
+  }, [orders]);
 
   async function handleSaveOrder(payload) {
     if (editingOrder) {
@@ -284,6 +320,7 @@ export function OrdersListPage() {
               className="btn btn-primary"
               onClick={() => {
                 setEditingOrder(null);
+                setPrefillOrder(null);
                 setFormOpen(true);
               }}
             >
@@ -389,24 +426,167 @@ export function OrdersListPage() {
         }
       />
 
-      <DataTable
-        columns={columns}
-        rows={orders}
-        loading={loading}
-        meta={meta}
-        onPageChange={setPage}
-        onLimitChange={(nextLimit) => {
-          setLimit(nextLimit);
-          resetPage();
-        }}
-        onRowClick={(row) => navigate(`/orders/${row._id}`)}
-      />
+      <div className="orders-view-bar">
+        <div className="orders-view-toggles">
+          <div className="orders-segmented">
+            <button
+              type="button"
+              className={viewMode === 'cards' ? 'is-active' : ''}
+              onClick={() => setViewMode('cards')}
+            >
+              <LayoutGrid size={14} /> Cards
+            </button>
+            <button
+              type="button"
+              className={viewMode === 'table' ? 'is-active' : ''}
+              onClick={() => setViewMode('table')}
+            >
+              <List size={14} /> Table
+            </button>
+          </div>
+
+          {viewMode === 'cards' && (
+            <div className="orders-segmented">
+              <button
+                type="button"
+                className={density === 'comfortable' ? 'is-active' : ''}
+                onClick={() => setDensity('comfortable')}
+              >
+                Comfortable
+              </button>
+              <button
+                type="button"
+                className={density === 'compact' ? 'is-active' : ''}
+                onClick={() => setDensity('compact')}
+              >
+                Compact
+              </button>
+            </div>
+          )}
+        </div>
+
+        {viewMode === 'cards' && <StatusDotLegend />}
+      </div>
+
+      {viewMode === 'cards' ? (
+        loading ? (
+          <div className="card">
+            <Loader />
+          </div>
+        ) : partyGroups.length === 0 ? (
+          <div className="card">
+            <EmptyState
+              title="No orders found"
+              description="Create a new order or adjust your active filters."
+            />
+          </div>
+        ) : (
+          <div className={`orders-cards-grid density-${density}`}>
+            {partyGroups.map((group) => (
+              <div key={group.key} className="order-party-card">
+                <div className="order-party-head">
+                  <div className="order-party-title">
+                    <strong title={group.customerName}>{group.customerName}</strong>
+                    <span className="order-party-count">{group.items.length}</span>
+                  </div>
+                  {canAdd && (
+                    <button
+                      type="button"
+                      className="order-party-add-btn"
+                      title={`Add order for ${group.customerName}`}
+                      aria-label={`Add order for ${group.customerName}`}
+                      onClick={() => {
+                        setEditingOrder(null);
+                        setPrefillOrder({
+                          customerName: group.customerName,
+                          companyDetails: group.companyDetails,
+                          mobileNumber: group.contactInformation?.mobileNumber || '',
+                          email: group.contactInformation?.email || '',
+                          address: group.contactInformation?.address || '',
+                        });
+                        setFormOpen(true);
+                      }}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="order-party-items">
+                  {group.items.map((item) => {
+                    const isDelayed =
+                      item.expectedDeliveryDate &&
+                      new Date(item.expectedDeliveryDate) < new Date() &&
+                      !['Completed', 'Delivered', 'Cancelled'].includes(item.currentStatus);
+                    const dotColor = isDelayed ? 'danger' : null;
+                    return (
+                      <div key={item._id} className="order-party-item-row">
+                        <StatusDot
+                          status={isDelayed ? `Delayed — ${item.currentStatus}` : item.currentStatus}
+                          color={dotColor}
+                          size="sm"
+                          options={canEdit ? statuses : []}
+                          onChange={canEdit ? (next) => handleQuickStatusChange(item._id, next) : null}
+                        />
+                        <button
+                          type="button"
+                          className="order-party-item-name"
+                          title={`${item.productOrServiceDetails} (${item.orderNumber})`}
+                          onClick={() => navigate(`/orders/${item._id}`)}
+                        >
+                          {item.productOrServiceDetails || item.orderNumber}
+                        </button>
+                        <span className="order-party-item-qty">
+                          {item.quantity ?? 0}
+                          {item.stockQuantity > 0 ? ` (+${item.stockQuantity})` : ''}
+                        </span>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            className="order-party-edit-btn"
+                            title="Edit Order"
+                            aria-label="Edit Order"
+                            onClick={() => {
+                              setPrefillOrder(null);
+                              setEditingOrder(item);
+                              setFormOpen(true);
+                            }}
+                          >
+                            <Edit2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={orders}
+          loading={loading}
+          meta={meta}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            resetPage();
+          }}
+          onRowClick={(row) => navigate(`/orders/${row._id}`)}
+        />
+      )}
 
       <OrderFormModal
         isOpen={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setFormOpen(false);
+          setPrefillOrder(null);
+        }}
         onSubmit={handleSaveOrder}
         initialOrder={editingOrder}
+        prefillData={prefillOrder}
         vendors={vendors}
         statuses={statuses}
       />

@@ -52,6 +52,7 @@
   padding: 6px;
   max-height: 280px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.84);
   backdrop-filter: blur(24px) saturate(185%);

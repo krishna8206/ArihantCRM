@@ -47,6 +47,11 @@ const sendTestEmail = asyncHandler(async (req, res) => {
   return ApiResponse.send(res, 200, result, 'Test email sent successfully');
 });
 
+const syncIndiaMart = asyncHandler(async (req, res) => {
+  const result = await adminService.triggerIndiaMartSync(req.user._id);
+  return ApiResponse.send(res, 200, result, 'IndiaMART sync completed');
+});
+
 const listAuditLogs = asyncHandler(async (req, res) => {
   const { logs, meta } = await adminService.listAuditLogs(req.query);
   return ApiResponse.send(res, 200, logs, 'Audit logs retrieved', meta);
@@ -62,5 +67,6 @@ module.exports = {
   getSystemConfig,
   updateSystemConfig,
   sendTestEmail,
+  syncIndiaMart,
   listAuditLogs,
 };

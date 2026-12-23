@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Mail, Plus, RotateCcw, Save, Send, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Globe, Mail, Plus, RefreshCw, RotateCcw, Save, Send, X } from 'lucide-react';
 import { Loader } from '../../components/common/Loader';
 import { DEFAULT_CONFIG } from '../../config/constants';
 import { useConfig } from '../../hooks/useConfig';
-import { getSystemConfig, sendTestEmail, updateSystemConfig } from '../../services/adminService';
+import {
+  getSystemConfig,
+  sendTestEmail,
+  syncIndiaMartLeads,
+  updateSystemConfig,
+} from '../../services/adminService';
 import './SystemSettingsPage.css';
 
 function TagListEditor({ title, items = [], onChange, placeholder, allowReorder = true }) {
@@ -97,6 +102,7 @@ export function SystemSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
   const [testEmailTo, setTestEmailTo] = useState('');
+  const [syncingIm, setSyncingIm] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -143,6 +149,13 @@ export function SystemSettingsPage() {
           fromName: config.emailSettings?.fromName || '',
           fromAddress: config.emailSettings?.fromAddress || '',
         },
+        indiamartSettings: {
+          enabled: Boolean(config.indiamartSettings?.enabled),
+          endpointUrl:
+            config.indiamartSettings?.endpointUrl ||
+            'https://mapi.indiamart.com/wservce/crm/crmListing/v2/',
+          apiKey: config.indiamartSettings?.apiKey || '',
+        },
       });
       const merged = { ...DEFAULT_CONFIG, ...updated };
       setConfig(merged);
@@ -176,6 +189,34 @@ export function SystemSettingsPage() {
         fromName: prev.emailSettings?.fromName || prev.companyName || 'Arihant Engineering Works',
       },
     }));
+  }
+
+  function updateImField(key, value) {
+    setConfig((prev) => ({
+      ...prev,
+      indiamartSettings: {
+        ...(prev.indiamartSettings || {}),
+        [key]: value,
+      },
+    }));
+  }
+
+  async function handleIndiaMartSync() {
+    setSyncingIm(true);
+    setMessage('');
+    setError('');
+    try {
+      const res = await syncIndiaMartLeads();
+      setMessage(
+        `IndiaMART sync complete: fetched ${res.fetched}, imported ${res.imported}, skipped ${res.skipped}.`
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'IndiaMART sync failed. Save your API key first.'
+      );
+    } finally {
+      setSyncingIm(false);
+    }
   }
 
   async function handleSendTestEmail() {
@@ -234,8 +275,10 @@ export function SystemSettingsPage() {
           <div className="settings-section-title">Company Profile & Thresholds</div>
           <div className="form-grid">
             <div className="form-field">
-              <label className="form-label">Company Name</label>
+              <label className="form-label" htmlFor="settings-company-name">Company Name</label>
               <input
+                id="settings-company-name"
+                name="companyName"
                 type="text"
                 className="form-input"
                 value={config.companyName || ''}
@@ -245,8 +288,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="form-field">
-              <label className="form-label">GST Number</label>
+              <label className="form-label" htmlFor="settings-gst">GST Number</label>
               <input
+                id="settings-gst"
+                name="gstNumber"
                 type="text"
                 className="form-input"
                 placeholder="e.g., 24AABCA1234E1Z5"
@@ -256,8 +301,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="form-field">
-              <label className="form-label">Company Phone</label>
+              <label className="form-label" htmlFor="settings-phone">Company Phone</label>
               <input
+                id="settings-phone"
+                name="companyPhone"
                 type="text"
                 className="form-input"
                 placeholder="e.g., +91 98250 00000"
@@ -267,8 +314,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="form-field">
-              <label className="form-label">Company Email</label>
+              <label className="form-label" htmlFor="settings-email">Company Email</label>
               <input
+                id="settings-email"
+                name="companyEmail"
                 type="email"
                 className="form-input"
                 placeholder="e.g., info@arihantengineering.com"
@@ -278,8 +327,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="form-field">
-              <label className="form-label">Website</label>
+              <label className="form-label" htmlFor="settings-website">Website</label>
               <input
+                id="settings-website"
+                name="companyWebsite"
                 type="text"
                 className="form-input"
                 placeholder="e.g., https://arihantengineering.com"
@@ -289,8 +340,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="form-field">
-              <label className="form-label">Stalled Lead Threshold (Hours)</label>
+              <label className="form-label" htmlFor="settings-stalled-hours">Stalled Lead Threshold (Hours)</label>
               <input
+                id="settings-stalled-hours"
+                name="stalledLeadThresholdHours"
                 type="number"
                 className="form-input"
                 min={1}
@@ -304,8 +357,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="form-field">
-              <label className="form-label">Ledger Overdue Reminder (Days)</label>
+              <label className="form-label" htmlFor="settings-overdue-days">Ledger Overdue Reminder (Days)</label>
               <input
+                id="settings-overdue-days"
+                name="ledgerOverdueReminderDays"
                 type="number"
                 className="form-input"
                 min={1}
@@ -319,8 +374,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="form-field form-field-wide">
-              <label className="form-label">Company Address</label>
+              <label className="form-label" htmlFor="settings-address">Company Address</label>
               <input
+                id="settings-address"
+                name="companyAddress"
                 type="text"
                 className="form-input"
                 placeholder="Factory / Office full address"
@@ -385,8 +442,10 @@ export function SystemSettingsPage() {
             </p>
             <div className="form-grid">
               <div className="form-field">
-                <label className="form-label">SMTP Host</label>
+                <label className="form-label" htmlFor="settings-smtp-host">SMTP Host</label>
                 <input
+                  id="settings-smtp-host"
+                  name="smtpHost"
                   type="text"
                   className="form-input"
                   placeholder="smtp.gmail.com"
@@ -396,8 +455,10 @@ export function SystemSettingsPage() {
               </div>
 
               <div className="form-field">
-                <label className="form-label">SMTP Port</label>
+                <label className="form-label" htmlFor="settings-smtp-port">SMTP Port</label>
                 <input
+                  id="settings-smtp-port"
+                  name="smtpPort"
                   type="number"
                   className="form-input"
                   placeholder="587"
@@ -407,8 +468,10 @@ export function SystemSettingsPage() {
               </div>
 
               <div className="form-field">
-                <label className="form-label">SMTP Username / Email</label>
+                <label className="form-label" htmlFor="settings-smtp-user">SMTP Username / Email</label>
                 <input
+                  id="settings-smtp-user"
+                  name="smtpUser"
                   type="text"
                   className="form-input"
                   placeholder="yourname@gmail.com"
@@ -418,11 +481,13 @@ export function SystemSettingsPage() {
               </div>
 
               <div className="form-field">
-                <label className="form-label">
+                <label className="form-label" htmlFor="settings-smtp-pass">
                   SMTP Password / App Password
                   {config.emailSettings?.hasSmtpPassword ? ' (Saved — leave blank to keep)' : ''}
                 </label>
                 <input
+                  id="settings-smtp-pass"
+                  name="smtpPass"
                   type="password"
                   className="form-input"
                   placeholder={config.emailSettings?.hasSmtpPassword ? '••••••••••••' : 'Enter App Password'}
@@ -432,8 +497,10 @@ export function SystemSettingsPage() {
               </div>
 
               <div className="form-field">
-                <label className="form-label">Sender Name</label>
+                <label className="form-label" htmlFor="settings-from-name">Sender Name</label>
                 <input
+                  id="settings-from-name"
+                  name="fromName"
                   type="text"
                   className="form-input"
                   placeholder={config.companyName || 'Arihant Engineering Works'}
@@ -443,8 +510,10 @@ export function SystemSettingsPage() {
               </div>
 
               <div className="form-field">
-                <label className="form-label">Sender From Email</label>
+                <label className="form-label" htmlFor="settings-from-address">Sender From Email</label>
                 <input
+                  id="settings-from-address"
+                  name="fromAddress"
                   type="email"
                   className="form-input"
                   placeholder="yourname@gmail.com"
@@ -455,8 +524,10 @@ export function SystemSettingsPage() {
             </div>
 
             <div className="settings-test-email-row">
-              <label className="settings-checkbox">
+              <label className="settings-checkbox" htmlFor="settings-smtp-secure">
                 <input
+                  id="settings-smtp-secure"
+                  name="smtpSecure"
                   type="checkbox"
                   checked={Boolean(config.emailSettings?.smtpSecure)}
                   onChange={(e) => updateEmailField('smtpSecure', e.target.checked)}
@@ -466,7 +537,10 @@ export function SystemSettingsPage() {
 
               <div className="settings-test-email-controls">
                 <input
+                  id="settings-test-email"
+                  name="testEmailTo"
                   type="email"
+                  aria-label="Recipient email for test"
                   className="form-input"
                   placeholder="Enter email to send test..."
                   value={testEmailTo}
@@ -481,6 +555,78 @@ export function SystemSettingsPage() {
                   <Send size={13} /> {testingEmail ? 'Sending...' : 'Send Test Email'}
                 </button>
               </div>
+            </div>
+          </div>
+
+          <div className="settings-list-box">
+            <div className="settings-list-header">
+              <h4>
+                <Globe size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                IndiaMART Lead Auto-Sync
+              </h4>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleIndiaMartSync}
+                disabled={syncingIm}
+              >
+                <RefreshCw size={13} /> {syncingIm ? 'Syncing...' : 'Sync Now'}
+              </button>
+            </div>
+            <p className="settings-hint">
+              Paste your IndiaMART CRM Pull API key to auto-fetch enquiries hourly into Leads &amp;
+              Customer Directory (duplicates are skipped automatically).
+            </p>
+            <div className="form-grid">
+              <div className="form-field">
+                <label className="form-label" htmlFor="settings-im-apikey">
+                  IndiaMART CRM API Key
+                  {config.indiamartSettings?.hasApiKey ? ' (Saved — leave blank to keep)' : ''}
+                </label>
+                <input
+                  id="settings-im-apikey"
+                  name="indiamartApiKey"
+                  type="password"
+                  className="form-input"
+                  placeholder={config.indiamartSettings?.hasApiKey ? '••••••••••••' : 'Enter IndiaMART API Key'}
+                  value={config.indiamartSettings?.apiKey || ''}
+                  onChange={(e) => updateImField('apiKey', e.target.value)}
+                />
+              </div>
+
+              <div className="form-field">
+                <label className="form-label" htmlFor="settings-im-url">API Endpoint URL</label>
+                <input
+                  id="settings-im-url"
+                  name="indiamartEndpointUrl"
+                  type="text"
+                  className="form-input"
+                  value={
+                    config.indiamartSettings?.endpointUrl ||
+                    'https://mapi.indiamart.com/wservce/crm/crmListing/v2/'
+                  }
+                  onChange={(e) => updateImField('endpointUrl', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="settings-test-email-row">
+              <label className="settings-checkbox" htmlFor="settings-im-enabled">
+                <input
+                  id="settings-im-enabled"
+                  name="indiamartEnabled"
+                  type="checkbox"
+                  checked={Boolean(config.indiamartSettings?.enabled)}
+                  onChange={(e) => updateImField('enabled', e.target.checked)}
+                />
+                <span>Enable automatic hourly sync</span>
+              </label>
+              {config.indiamartSettings?.lastSyncedAt && (
+                <span className="settings-hint" style={{ margin: 0 }}>
+                  Last synced: {new Date(config.indiamartSettings.lastSyncedAt).toLocaleString()} (
+                  {config.indiamartSettings.lastSyncCount || 0} imported)
+                </span>
+              )}
             </div>
           </div>
 

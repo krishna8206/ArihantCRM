@@ -19,3 +19,8 @@ export async function updateVendor(vendorId, payload) {
   const { data } = await apiClient.patch(`/vendors/${vendorId}`, payload);
   return data.data;
 }
+
+export async function getVendorPurchaseBoard(params = {}) {
+  const { data } = await apiClient.get('/vendors/purchase-board', { params });
+  return data.data || [];
+}

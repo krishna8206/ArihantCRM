@@ -12,7 +12,13 @@ export function GlassSelect({
   className = '',
 }) {
   const [open, setOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 180 });
+  const [menuPos, setMenuPos] = useState({
+    top: 0,
+    bottom: 'auto',
+    left: 0,
+    width: 180,
+    maxHeight: 280,
+  });
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
 
@@ -28,10 +34,16 @@ export function GlassSelect({
     function updatePosition() {
       if (!triggerRef.current) return;
       const rect = triggerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom - 12;
+      const spaceAbove = rect.top - 12;
+      const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+
       setMenuPos({
-        top: rect.bottom + 6,
-        left: rect.left,
-        width: Math.max(rect.width, 190),
+        top: openUpward ? 'auto' : `${rect.bottom + 6}px`,
+        bottom: openUpward ? `${window.innerHeight - rect.top + 6}px` : 'auto',
+        left: `${rect.left}px`,
+        width: `${Math.max(rect.width, 190)}px`,
+        maxHeight: `${Math.max(120, Math.min(280, openUpward ? spaceAbove : spaceBelow))}px`,
       });
     }
 
@@ -85,9 +97,11 @@ export function GlassSelect({
             ref={menuRef}
             className="glass-select-menu"
             style={{
-              top: `${menuPos.top}px`,
-              left: `${menuPos.left}px`,
-              minWidth: `${menuPos.width}px`,
+              top: menuPos.top,
+              bottom: menuPos.bottom,
+              left: menuPos.left,
+              minWidth: menuPos.width,
+              maxHeight: menuPos.maxHeight,
             }}
           >
             {normalizedOptions.map((opt) => {

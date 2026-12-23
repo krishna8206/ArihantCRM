@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Package, BookOpen, ArrowRight } from 'lucide-react';
+import { Users, Package, BookOpen, ArrowRight, LayoutDashboard, BarChart3 } from 'lucide-react';
 import { Loader } from '../../components/common/Loader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { BarChartWidget } from '../../components/charts/BarChartWidget';
 import { PieChartWidget } from '../../components/charts/PieChartWidget';
 import { LineTrendWidget } from '../../components/charts/LineTrendWidget';
 import { KpiOverviewSection } from './KpiOverviewSection';
+import { WorkspaceCommandCenter } from './WorkspaceCommandCenter';
 import { useAuth } from '../../hooks/useAuth';
 import { MODULES, PERMISSIONS } from '../../config/constants';
 import { getDashboard, getRecentActivity } from '../../services/dashboardService';
@@ -17,30 +18,32 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const { can } = useAuth();
 
+  const [viewMode, setViewMode] = useState('workspace'); // workspace | analytics
   const [dashboard, setDashboard] = useState(null);
   const [recent, setRecent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [dashData, recentData] = await Promise.all([
-          getDashboard(),
-          getRecentActivity().catch(() => null),
-        ]);
-        setDashboard(dashData);
-        setRecent(recentData);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load dashboard.');
-      } finally {
-        setLoading(false);
-      }
+  const loadAnalytics = useCallback(async () => {
+    try {
+      const [dashData, recentData] = await Promise.all([
+        getDashboard(),
+        getRecentActivity().catch(() => null),
+      ]);
+      setDashboard(dashData);
+      setRecent(recentData);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load dashboard.');
+    } finally {
+      setLoading(false);
     }
-    load();
   }, []);
 
-  if (loading) {
+  useEffect(() => {
+    loadAnalytics();
+  }, [loadAnalytics]);
+
+  if (loading && viewMode === 'analytics') {
     return (
       <div className="card">
         <Loader text="Loading centralised dashboard..." />
@@ -54,12 +57,40 @@ export function DashboardPage() {
         <div>
           <h1 className="page-title">Centralised Business Dashboard</h1>
           <p className="page-subtitle">
-            Real-time operational overview across Lead, Order, and Ledger modules.
+            {viewMode === 'workspace'
+              ? 'Single-screen daily command center across Orders, Purchase, and Quotations.'
+              : 'Real-time operational overview across Lead, Order, and Ledger modules.'}
           </p>
+        </div>
+
+        <div className="dash-segmented" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'workspace'}
+            className={viewMode === 'workspace' ? 'is-active' : ''}
+            onClick={() => setViewMode('workspace')}
+          >
+            <LayoutDashboard size={14} /> Workspace
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'analytics'}
+            className={viewMode === 'analytics' ? 'is-active' : ''}
+            onClick={() => setViewMode('analytics')}
+          >
+            <BarChart3 size={14} /> Analytics
+          </button>
         </div>
       </div>
 
       {error && <div className="alert-error dash-error">{error}</div>}
+
+      {viewMode === 'workspace' ? (
+        <WorkspaceCommandCenter onDataChanged={loadAnalytics} />
+      ) : (
+        <>
 
       {/* Module Quick Navigation Cards */}
       <div className="dash-module-nav-grid">
@@ -129,6 +160,13 @@ export function DashboardPage() {
           dataKey="avgPendingHours"
           color="#d97706"
         />
+        <BarChartWidget
+          title="Leads by Source"
+          data={dashboard?.leadDashboard?.sourcePerformance || []}
+          nameKey="source"
+          dataKey="totalLeads"
+          color="#7c3aed"
+        />
         <PieChartWidget
           title="Order Status Distribution"
           data={dashboard?.orderDashboard?.statusDistribution || []}
@@ -150,6 +188,42 @@ export function DashboardPage() {
           color="#16a34a"
         />
       </div>
+
+      {(dashboard?.leadDashboard?.sourcePerformance || []).length > 0 && (
+        <div className="card dash-source-card">
+          <h3 className="dash-recent-title">Lead Source Conversion Performance</h3>
+          <div className="dash-source-table-wrap">
+            <table className="dash-source-table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Total</th>
+                  <th>Qualified</th>
+                  <th>Converted</th>
+                  <th>Conversion %</th>
+                  <th>Avg Resp (m)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashboard.leadDashboard.sourcePerformance.map((row) => (
+                  <tr key={row.source}>
+                    <td>
+                      <strong>{row.source}</strong>
+                    </td>
+                    <td>{row.totalLeads}</td>
+                    <td>{row.qualifiedCount}</td>
+                    <td>{row.convertedCount}</td>
+                    <td>
+                      <span className="dash-conv-pill">{row.conversionRate}%</span>
+                    </td>
+                    <td>{row.avgResponseMinutes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {recent && (
         <div className="dash-recent-grid">
@@ -212,6 +286,8 @@ export function DashboardPage() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

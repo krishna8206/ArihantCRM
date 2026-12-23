@@ -63,6 +63,11 @@ const updateSystemConfigSchema = Joi.object({
     fromName: Joi.string().trim().max(150).allow(''),
     fromAddress: Joi.string().trim().max(150).allow(''),
   }),
+  indiamartSettings: Joi.object({
+    enabled: Joi.boolean(),
+    endpointUrl: Joi.string().trim().max(300).allow(''),
+    apiKey: Joi.string().max(300).allow(''),
+  }),
 }).min(1);
 
 const testEmailSchema = Joi.object({

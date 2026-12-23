@@ -54,6 +54,16 @@ const orderSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    purchaseQuantity: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    stockQuantity: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     pricingInformation: {
       unitPrice: {
         type: Number,

@@ -62,6 +62,19 @@ export function LedgerAccountModal({
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  function handleVendorSelect(vendorId) {
+    const selected = vendors.find((v) => v._id === vendorId);
+    setForm((prev) => ({
+      ...prev,
+      linkedVendor: vendorId,
+      accountName: prev.accountName || selected?.vendorName || '',
+      companyName: prev.companyName || selected?.companyName || '',
+      mobileNumber: prev.mobileNumber || selected?.mobileNumber || '',
+      email: prev.email || selected?.email || '',
+      address: prev.address || selected?.address || '',
+    }));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -135,8 +148,10 @@ export function LedgerAccountModal({
           )}
 
           <div className="form-field">
-            <label className="form-label">Account Name *</label>
+            <label className="form-label" htmlFor="ledger-account-name">Account Name *</label>
             <input
+              id="ledger-account-name"
+              name="accountName"
               type="text"
               className="form-input"
               value={form.accountName}
@@ -146,8 +161,10 @@ export function LedgerAccountModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Company Name</label>
+            <label className="form-label" htmlFor="ledger-company-name">Company Name</label>
             <input
+              id="ledger-company-name"
+              name="companyName"
               type="text"
               className="form-input"
               value={form.companyName}
@@ -156,8 +173,10 @@ export function LedgerAccountModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Mobile Number</label>
+            <label className="form-label" htmlFor="ledger-mobile">Mobile Number</label>
             <input
+              id="ledger-mobile"
+              name="mobileNumber"
               type="text"
               className="form-input"
               value={form.mobileNumber}
@@ -166,8 +185,10 @@ export function LedgerAccountModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Email Address</label>
+            <label className="form-label" htmlFor="ledger-email">Email Address</label>
             <input
+              id="ledger-email"
+              name="email"
               type="email"
               className="form-input"
               value={form.email}
@@ -177,8 +198,10 @@ export function LedgerAccountModal({
 
           {!isEdit && (
             <div className="form-field">
-              <label className="form-label">Opening Balance (INR)</label>
+              <label className="form-label" htmlFor="ledger-opening-balance">Opening Balance (INR)</label>
               <input
+                id="ledger-opening-balance"
+                name="openingBalance"
                 type="number"
                 step="0.01"
                 className="form-input"
@@ -193,7 +216,7 @@ export function LedgerAccountModal({
               <label className="form-label">Link Vendor (Optional)</label>
               <GlassSelect
                 value={form.linkedVendor}
-                onChange={(val) => setField('linkedVendor', val)}
+                onChange={handleVendorSelect}
                 placeholder="No Linked Vendor"
                 options={[
                   { value: '', label: 'No Linked Vendor' },
@@ -205,9 +228,11 @@ export function LedgerAccountModal({
 
           {isEdit && (
             <div className="form-field ledger-status-field">
-              <label className="form-label">Status</label>
-              <label className="ledger-checkbox-label">
+              <span className="form-label">Status</span>
+              <label className="ledger-checkbox-label" htmlFor="ledger-active">
                 <input
+                  id="ledger-active"
+                  name="isActive"
                   type="checkbox"
                   checked={form.isActive}
                   onChange={(e) => setField('isActive', e.target.checked)}
@@ -219,8 +244,10 @@ export function LedgerAccountModal({
         </div>
 
         <div className="form-field">
-          <label className="form-label">Address</label>
+          <label className="form-label" htmlFor="ledger-address">Address</label>
           <input
+            id="ledger-address"
+            name="address"
             type="text"
             className="form-input"
             value={form.address}
@@ -229,8 +256,10 @@ export function LedgerAccountModal({
         </div>
 
         <div className="form-field">
-          <label className="form-label">Remarks</label>
+          <label className="form-label" htmlFor="ledger-remarks">Remarks</label>
           <textarea
+            id="ledger-remarks"
+            name="remarks"
             className="form-textarea"
             rows={2}
             value={form.remarks}

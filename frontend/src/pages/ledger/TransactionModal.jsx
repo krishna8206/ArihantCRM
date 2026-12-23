@@ -110,8 +110,10 @@ export function TransactionModal({
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label">Amount (INR) *</label>
+            <label className="form-label" htmlFor="tx-amount">Amount (INR) *</label>
             <input
+              id="tx-amount"
+              name="amount"
               type="number"
               min="0.01"
               step="0.01"
@@ -123,8 +125,10 @@ export function TransactionModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Transaction Date</label>
+            <label className="form-label" htmlFor="tx-date">Transaction Date</label>
             <input
+              id="tx-date"
+              name="transactionDate"
               type="date"
               className="form-input"
               value={transactionDate}
@@ -138,8 +142,10 @@ export function TransactionModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Reference No.</label>
+            <label className="form-label" htmlFor="tx-ref">Reference No.</label>
             <input
+              id="tx-ref"
+              name="transactionReference"
               type="text"
               className="form-input"
               value={transactionReference}
@@ -150,8 +156,10 @@ export function TransactionModal({
         </div>
 
         <div className="form-field">
-          <label className="form-label">Description *</label>
+          <label className="form-label" htmlFor="tx-desc">Description *</label>
           <input
+            id="tx-desc"
+            name="description"
             type="text"
             className="form-input"
             value={description}
@@ -179,8 +187,10 @@ export function TransactionModal({
         )}
 
         <div className="form-field">
-          <label className="form-label">Remarks</label>
+          <label className="form-label" htmlFor="tx-remarks">Remarks</label>
           <textarea
+            id="tx-remarks"
+            name="remarks"
             className="form-textarea"
             rows={2}
             value={remarks}

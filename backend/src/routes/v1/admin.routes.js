@@ -61,6 +61,11 @@ router.post(
   validate(testEmailSchema),
   adminController.sendTestEmail
 );
+router.post(
+  '/config/indiamart-sync',
+  authorize(MODULES.ADMIN, PERMISSIONS.MANAGE),
+  adminController.syncIndiaMart
+);
 
 // Audit Trail
 router.get('/audit-logs', authorize(MODULES.ADMIN, PERMISSIONS.MANAGE), adminController.listAuditLogs);

@@ -53,9 +53,85 @@ async function updateVendor(vendorId, payload) {
   return vendor;
 }
 
+async function getVendorPurchaseBoard(query = {}) {
+  const filter = {
+    isDeleted: false,
+    assignedVendor: { $ne: null },
+  };
+
+  if (query.includeClosed !== 'true') {
+    filter.currentStatus = { $nin: ['Delivered', 'Cancelled'] };
+  }
+
+  if (query.vendorOrderStatus) {
+    if (query.vendorOrderStatus === 'Not Purchased') {
+      filter.vendorOrderStatus = { $in: ['Not Purchased', '', null] };
+    } else {
+      filter.vendorOrderStatus = query.vendorOrderStatus;
+    }
+  }
+
+  const orders = await Order.find(filter)
+    .populate('assignedVendor', 'vendorName companyName activityCategory mobileNumber')
+    .sort({ orderDate: -1 })
+    .lean();
+
+  const searchTerm = String(query.search || '').trim().toLowerCase();
+  const vendorMap = new Map();
+
+  for (const order of orders) {
+    const v = order.assignedVendor;
+    if (!v || !v._id) continue;
+
+    if (searchTerm) {
+      const hay = [
+        v.vendorName,
+        v.companyName,
+        order.customerName,
+        order.productOrServiceDetails,
+        order.orderNumber,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(searchTerm)) continue;
+    }
+
+    const key = String(v._id);
+    if (!vendorMap.has(key)) {
+      vendorMap.set(key, {
+        vendorId: v._id,
+        vendorName: v.vendorName,
+        companyName: v.companyName || '',
+        activityCategory: v.activityCategory || '',
+        mobileNumber: v.mobileNumber || '',
+        items: [],
+      });
+    }
+
+    vendorMap.get(key).items.push({
+      _id: order._id,
+      orderNumber: order.orderNumber,
+      customerName: order.customerName,
+      productOrServiceDetails: order.productOrServiceDetails,
+      quantity: order.quantity ?? 0,
+      purchaseQuantity: order.purchaseQuantity ?? 0,
+      stockQuantity: order.stockQuantity ?? 0,
+      vendorOrderStatus: order.vendorOrderStatus || 'Not Purchased',
+      currentStatus: order.currentStatus,
+      expectedDeliveryDate: order.expectedDeliveryDate || null,
+    });
+  }
+
+  return Array.from(vendorMap.values()).sort((a, b) =>
+    a.vendorName.localeCompare(b.vendorName)
+  );
+}
+
 module.exports = {
   createVendor,
   listVendors,
   getVendorById,
   updateVendor,
+  getVendorPurchaseBoard,
 };

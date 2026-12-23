@@ -34,15 +34,16 @@ async function listFollowUps(query = {}) {
   const { page, limit, skip } = parsePagination(query, { sortBy: 'scheduledDate', sortOrder: 'asc' });
   const filter = {};
   const now = new Date();
+  const startOfToday = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
   if (query.leadId) filter.lead = query.leadId;
   if (query.status) filter.status = query.status;
   if (query.bucket === 'overdue') {
     filter.status = 'Pending';
-    filter.scheduledDate = { $lt: now };
+    filter.scheduledDate = { $lt: startOfToday };
   } else if (query.bucket === 'upcoming') {
     filter.status = 'Pending';
-    filter.scheduledDate = { $gte: now };
+    filter.scheduledDate = { $gte: startOfToday };
   }
 
   const [followUps, total] = await Promise.all([

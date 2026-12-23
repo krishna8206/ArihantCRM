@@ -1,21 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Plus, Eye, Edit2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, Eye, Edit2, ShoppingCart, Factory } from 'lucide-react';
 import { DataTable } from '../../components/common/DataTable';
 import { FilterBar } from '../../components/common/FilterBar';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { VendorFormModal } from './VendorFormModal';
 import { VendorDetailModal } from './VendorDetailModal';
+import { PurchaseBoard } from './PurchaseBoard';
 import { useAuth } from '../../hooks/useAuth';
+import { useConfig } from '../../hooks/useConfig';
 import { useDebounce } from '../../hooks/useDebounce';
 import { usePagination } from '../../hooks/usePagination';
-import { MODULES, PERMISSIONS } from '../../config/constants';
+import { DEFAULT_VENDOR_CATEGORIES, MODULES, PERMISSIONS } from '../../config/constants';
 import { createVendor, listVendors, updateVendor } from '../../services/vendorService';
 import './VendorsPage.css';
 
 export function VendorsPage() {
   const { can } = useAuth();
+  const { config } = useConfig();
   const canAdd = can(MODULES.VENDORS, PERMISSIONS.ADD);
   const canEdit = can(MODULES.VENDORS, PERMISSIONS.EDIT);
+  const vendorCategories = useMemo(
+    () => (config.vendorCategories?.length ? config.vendorCategories : DEFAULT_VENDOR_CATEGORIES),
+    [config.vendorCategories]
+  );
 
   const [vendors, setVendors] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -24,9 +31,11 @@ export function VendorsPage() {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const debouncedSearch = useDebounce(search, 300);
   const { page, limit, setPage, setLimit, resetPage } = usePagination(12);
 
+  const [activeTab, setActiveTab] = useState('purchase'); // purchase | directory
   const [formOpen, setFormOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState(null);
   const [detailVendorId, setDetailVendorId] = useState(null);
@@ -40,6 +49,7 @@ export function VendorsPage() {
         limit,
         search: debouncedSearch || undefined,
         isActive: statusFilter || undefined,
+        activityCategory: categoryFilter || undefined,
       });
       setVendors(res.data || []);
       setMeta(res.meta || null);
@@ -48,7 +58,7 @@ export function VendorsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, debouncedSearch, statusFilter]);
+  }, [page, limit, debouncedSearch, statusFilter, categoryFilter]);
 
   useEffect(() => {
     fetchVendors();
@@ -152,47 +162,87 @@ export function VendorsPage() {
 
       {error && <div className="alert-error vendors-error">{error}</div>}
 
-      <FilterBar
-        searchValue={search}
-        onSearchChange={(val) => {
-          setSearch(val);
-          resetPage();
-        }}
-        searchPlaceholder="Search vendor, company, mobile..."
-        filters={[
-          {
-            key: 'status',
-            label: 'Status',
-            value: statusFilter,
-            onChange: (val) => {
-              setStatusFilter(val);
-              resetPage();
-            },
-            options: [
-              { value: 'true', label: 'Active' },
-              { value: 'false', label: 'Inactive' },
-            ],
-          },
-        ]}
-        onReset={() => {
-          setSearch('');
-          setStatusFilter('');
-          resetPage();
-        }}
-      />
+      <div className="vendors-view-bar">
+        <div className="vendors-segmented" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'purchase'}
+            className={activeTab === 'purchase' ? 'is-active' : ''}
+            onClick={() => setActiveTab('purchase')}
+          >
+            <ShoppingCart size={14} /> Purchase Board
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'directory'}
+            className={activeTab === 'directory' ? 'is-active' : ''}
+            onClick={() => setActiveTab('directory')}
+          >
+            <Factory size={14} /> Vendors Directory
+          </button>
+        </div>
+      </div>
 
-      <DataTable
-        columns={columns}
-        rows={vendors}
-        loading={loading}
-        meta={meta}
-        onPageChange={setPage}
-        onLimitChange={(nextLimit) => {
-          setLimit(nextLimit);
-          resetPage();
-        }}
-        onRowClick={(row) => setDetailVendorId(row._id)}
-      />
+      {activeTab === 'purchase' ? (
+        <PurchaseBoard onOpenVendor={(id) => setDetailVendorId(id)} />
+      ) : (
+        <>
+          <FilterBar
+            searchValue={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              resetPage();
+            }}
+            searchPlaceholder="Search vendor, company, mobile..."
+            filters={[
+              {
+                key: 'category',
+                label: 'Category',
+                value: categoryFilter,
+                onChange: (val) => {
+                  setCategoryFilter(val);
+                  resetPage();
+                },
+                options: vendorCategories,
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                value: statusFilter,
+                onChange: (val) => {
+                  setStatusFilter(val);
+                  resetPage();
+                },
+                options: [
+                  { value: 'true', label: 'Active' },
+                  { value: 'false', label: 'Inactive' },
+                ],
+              },
+            ]}
+            onReset={() => {
+              setSearch('');
+              setCategoryFilter('');
+              setStatusFilter('');
+              resetPage();
+            }}
+          />
+
+          <DataTable
+            columns={columns}
+            rows={vendors}
+            loading={loading}
+            meta={meta}
+            onPageChange={setPage}
+            onLimitChange={(nextLimit) => {
+              setLimit(nextLimit);
+              resetPage();
+            }}
+            onRowClick={(row) => setDetailVendorId(row._id)}
+          />
+        </>
+      )}
 
       <VendorFormModal
         isOpen={formOpen}

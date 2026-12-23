@@ -12,6 +12,8 @@ const createOrderSchema = Joi.object({
   orderDate: Joi.date().optional(),
   productOrServiceDetails: Joi.string().trim().min(2).max(500).required(),
   quantity: Joi.number().min(0).required(),
+  purchaseQuantity: Joi.number().min(0).optional(),
+  stockQuantity: Joi.number().min(0).optional(),
   pricingInformation: Joi.object({
     unitPrice: Joi.number().min(0).default(0),
     totalAmount: Joi.number().min(0).default(0),
@@ -37,6 +39,8 @@ const updateOrderSchema = Joi.object({
   }),
   productOrServiceDetails: Joi.string().trim().min(2).max(500),
   quantity: Joi.number().min(0),
+  purchaseQuantity: Joi.number().min(0),
+  stockQuantity: Joi.number().min(0),
   pricingInformation: Joi.object({
     unitPrice: Joi.number().min(0),
     totalAmount: Joi.number().min(0),

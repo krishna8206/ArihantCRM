@@ -21,7 +21,11 @@ export function LoginPage() {
       await login(email, password);
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please verify your credentials.');
+      if (!err.response) {
+        setError('Unable to reach server. Please ensure the backend is running.');
+      } else {
+        setError(err.response?.data?.message || 'Login failed. Please verify your credentials.');
+      }
     } finally {
       setSubmitting(false);
     }

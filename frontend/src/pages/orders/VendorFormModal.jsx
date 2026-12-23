@@ -1,8 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../components/common/Modal';
+import { GlassSelect } from '../../components/common/GlassSelect';
+import { useConfig } from '../../hooks/useConfig';
+import { DEFAULT_VENDOR_CATEGORIES } from '../../config/constants';
 import './VendorFormModal.css';
 
 export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = null }) {
+  const { config } = useConfig();
+  const vendorCategories = useMemo(
+    () => (config.vendorCategories?.length ? config.vendorCategories : DEFAULT_VENDOR_CATEGORIES),
+    [config.vendorCategories]
+  );
+  const categoryOptions = useMemo(() => {
+    const existing = initialVendor?.activityCategory;
+    if (existing && !vendorCategories.includes(existing)) {
+      return [...vendorCategories, existing];
+    }
+    return vendorCategories;
+  }, [vendorCategories, initialVendor]);
+
   const isEdit = Boolean(initialVendor);
   const [form, setForm] = useState({
     vendorName: '',
@@ -11,7 +27,7 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
     mobileNumber: '',
     email: '',
     address: '',
-    activityCategory: 'General',
+    activityCategory: vendorCategories[0] || 'Raw Material',
     remarks: '',
     isActive: true,
   });
@@ -29,7 +45,7 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
         mobileNumber: initialVendor.mobileNumber || '',
         email: initialVendor.email || '',
         address: initialVendor.address || '',
-        activityCategory: initialVendor.activityCategory || 'General',
+        activityCategory: initialVendor.activityCategory || vendorCategories[0] || 'Raw Material',
         remarks: initialVendor.remarks || '',
         isActive: initialVendor.isActive !== false,
       });
@@ -41,12 +57,12 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
         mobileNumber: '',
         email: '',
         address: '',
-        activityCategory: 'General',
+        activityCategory: vendorCategories[0] || 'Raw Material',
         remarks: '',
         isActive: true,
       });
     }
-  }, [isOpen, initialVendor]);
+  }, [isOpen, initialVendor, vendorCategories]);
 
   function setField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -88,8 +104,10 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label">Vendor Name *</label>
+            <label className="form-label" htmlFor="vendor-name">Vendor Name *</label>
             <input
+              id="vendor-name"
+              name="vendorName"
               type="text"
               className="form-input"
               value={form.vendorName}
@@ -99,8 +117,10 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
           </div>
 
           <div className="form-field">
-            <label className="form-label">Company Name</label>
+            <label className="form-label" htmlFor="vendor-company">Company Name</label>
             <input
+              id="vendor-company"
+              name="companyName"
               type="text"
               className="form-input"
               value={form.companyName}
@@ -109,8 +129,10 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
           </div>
 
           <div className="form-field">
-            <label className="form-label">Contact Person</label>
+            <label className="form-label" htmlFor="vendor-contact">Contact Person</label>
             <input
+              id="vendor-contact"
+              name="contactPerson"
               type="text"
               className="form-input"
               value={form.contactPerson}
@@ -119,8 +141,10 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
           </div>
 
           <div className="form-field">
-            <label className="form-label">Mobile Number *</label>
+            <label className="form-label" htmlFor="vendor-mobile">Mobile Number *</label>
             <input
+              id="vendor-mobile"
+              name="mobileNumber"
               type="text"
               className="form-input"
               value={form.mobileNumber}
@@ -130,8 +154,10 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
           </div>
 
           <div className="form-field">
-            <label className="form-label">Email Address</label>
+            <label className="form-label" htmlFor="vendor-email">Email Address</label>
             <input
+              id="vendor-email"
+              name="email"
               type="email"
               className="form-input"
               value={form.email}
@@ -141,19 +167,19 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
 
           <div className="form-field">
             <label className="form-label">Activity Category</label>
-            <input
-              type="text"
-              className="form-input"
+            <GlassSelect
               value={form.activityCategory}
-              onChange={(e) => setField('activityCategory', e.target.value)}
-              placeholder="e.g. Heat Treatment, Machining"
+              onChange={(val) => setField('activityCategory', val)}
+              options={categoryOptions}
             />
           </div>
         </div>
 
         <div className="form-field">
-          <label className="form-label">Address</label>
+          <label className="form-label" htmlFor="vendor-address">Address</label>
           <input
+            id="vendor-address"
+            name="address"
             type="text"
             className="form-input"
             value={form.address}
@@ -163,8 +189,10 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label">Remarks</label>
+            <label className="form-label" htmlFor="vendor-remarks">Remarks</label>
             <textarea
+              id="vendor-remarks"
+              name="remarks"
               className="form-textarea"
               rows={2}
               value={form.remarks}
@@ -173,9 +201,11 @@ export function VendorFormModal({ isOpen, onClose, onSubmit, initialVendor = nul
           </div>
 
           <div className="form-field vendor-status-field">
-            <label className="form-label">Status</label>
-            <label className="vendor-checkbox-label">
+            <span className="form-label">Status</span>
+            <label className="vendor-checkbox-label" htmlFor="vendor-active">
               <input
+                id="vendor-active"
+                name="isActive"
                 type="checkbox"
                 checked={form.isActive}
                 onChange={(e) => setField('isActive', e.target.checked)}

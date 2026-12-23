@@ -34,6 +34,7 @@ export function LeadsListPage() {
   const { config } = useConfig();
   const categories = config.leadCategories;
   const stages = config.leadStages;
+  const leadSources = config.leadSources || [];
   const canAdd = can(MODULES.LEADS, PERMISSIONS.ADD);
   const canEdit = can(MODULES.LEADS, PERMISSIONS.EDIT);
   const canDelete = can(MODULES.LEADS, PERMISSIONS.DELETE);
@@ -48,6 +49,9 @@ export function LeadsListPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [stageFilter, setStageFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [selectingBatch, setSelectingBatch] = useState(false);
   const debouncedSearch = useDebounce(search, 300);
   const { page, limit, setPage, setLimit, resetPage } = usePagination(12);
 
@@ -71,6 +75,8 @@ export function LeadsListPage() {
         search: debouncedSearch || undefined,
         category: categoryFilter || undefined,
         stage: stageFilter || undefined,
+        leadSource: sourceFilter || undefined,
+        isProspect: typeFilter || undefined,
       });
       setLeads(leadsRes.data || []);
       setMeta(leadsRes.meta || null);
@@ -79,7 +85,7 @@ export function LeadsListPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, debouncedSearch, categoryFilter, stageFilter]);
+  }, [page, limit, debouncedSearch, categoryFilter, stageFilter, sourceFilter, typeFilter]);
 
   useEffect(() => {
     fetchConfigAndLeads();
@@ -89,6 +95,27 @@ export function LeadsListPage() {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  }
+
+  async function handleSelectNext100() {
+    setSelectingBatch(true);
+    try {
+      const res = await listLeads({
+        page: 1,
+        limit: 100,
+        search: debouncedSearch || undefined,
+        category: categoryFilter || undefined,
+        stage: stageFilter || undefined,
+        leadSource: sourceFilter || undefined,
+        isProspect: typeFilter || undefined,
+      });
+      const ids = (res.data || []).map((l) => l._id);
+      setSelectedIds(ids);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to select batch.');
+    } finally {
+      setSelectingBatch(false);
+    }
   }
 
   async function handleSaveLead(payload) {
@@ -287,48 +314,86 @@ export function LeadsListPage() {
             },
             options: stages,
           },
+          {
+            key: 'leadSource',
+            label: 'Sources',
+            value: sourceFilter,
+            onChange: (val) => {
+              setSourceFilter(val);
+              resetPage();
+            },
+            options: leadSources,
+          },
+          {
+            key: 'type',
+            label: 'Types',
+            value: typeFilter,
+            onChange: (val) => {
+              setTypeFilter(val);
+              resetPage();
+            },
+            options: [
+              { value: 'false', label: 'Qualified Leads' },
+              { value: 'true', label: 'Prospects' },
+            ],
+          },
         ]}
         onReset={() => {
           setSearch('');
           setCategoryFilter('');
           setStageFilter('');
+          setSourceFilter('');
+          setTypeFilter('');
           resetPage();
         }}
         actions={
-          canEdit &&
-          selectedIds.length > 0 && (
+          canEdit && (
             <div className="lead-bulk-bar">
-              <span>{selectedIds.length} selected</span>
-              <GlassSelect
-                value={bulkCategory}
-                onChange={setBulkCategory}
-                options={categories}
-                placeholder="Assign Category"
-              />
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={!bulkCategory}
-                onClick={handleBulkCategoryApply}
-              >
-                <Layers size={13} /> Apply
-              </button>
-              {canSendComm && (
+              {canSendComm && selectedIds.length === 0 && leads.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={selectingBatch}
+                  onClick={handleSelectNext100}
+                >
+                  <MessageSquare size={13} /> {selectingBatch ? 'Selecting...' : 'Select Batch (100)'}
+                </button>
+              )}
+              {selectedIds.length > 0 && (
                 <>
+                  <span>{selectedIds.length} selected</span>
+                  <GlassSelect
+                    value={bulkCategory}
+                    onChange={setBulkCategory}
+                    options={categories}
+                    placeholder="Assign Category"
+                  />
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setBulkWaOpen(true)}
+                    className="btn btn-primary btn-sm"
+                    disabled={!bulkCategory}
+                    onClick={handleBulkCategoryApply}
                   >
-                    <MessageSquare size={13} /> Bulk WA
+                    <Layers size={13} /> Apply
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setBulkEmailOpen(true)}
-                  >
-                    <Mail size={13} /> Bulk Email
-                  </button>
+                  {canSendComm && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setBulkWaOpen(true)}
+                      >
+                        <MessageSquare size={13} /> Bulk WA
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setBulkEmailOpen(true)}
+                      >
+                        <Mail size={13} /> Bulk Email
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </div>

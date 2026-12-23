@@ -40,9 +40,15 @@ const updateVendor = asyncHandler(async (req, res) => {
   return ApiResponse.send(res, 200, vendor, 'Vendor updated successfully');
 });
 
+const getPurchaseBoard = asyncHandler(async (req, res) => {
+  const board = await vendorService.getVendorPurchaseBoard(req.query);
+  return ApiResponse.send(res, 200, board, 'Vendor purchase board retrieved');
+});
+
 module.exports = {
   createVendor,
   listVendors,
   getVendorById,
   updateVendor,
+  getPurchaseBoard,
 };

@@ -380,6 +380,10 @@ export function LeadDetailPage() {
           await updateFollowUp(followUpId, { status: 'Completed', completionRemarks: remarks });
           await fetchDetail();
         }}
+        onCancel={async (followUpId, remarks) => {
+          await updateFollowUp(followUpId, { status: 'Cancelled', completionRemarks: remarks });
+          await fetchDetail();
+        }}
       />
 
       <OrderFormModal

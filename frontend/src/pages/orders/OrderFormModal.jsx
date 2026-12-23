@@ -24,6 +24,8 @@ export function OrderFormModal({
     address: '',
     productOrServiceDetails: '',
     quantity: 1,
+    purchaseQuantity: 0,
+    stockQuantity: 0,
     unitPrice: 0,
     orderDescription: '',
     assignedVendor: '',
@@ -49,6 +51,8 @@ export function OrderFormModal({
         address: initialOrder.contactInformation?.address || '',
         productOrServiceDetails: initialOrder.productOrServiceDetails || '',
         quantity: initialOrder.quantity ?? 1,
+        purchaseQuantity: initialOrder.purchaseQuantity ?? 0,
+        stockQuantity: initialOrder.stockQuantity ?? 0,
         unitPrice: initialOrder.pricingInformation?.unitPrice ?? 0,
         orderDescription: initialOrder.orderDescription || '',
         assignedVendor: initialOrder.assignedVendor?._id || initialOrder.assignedVendor || '',
@@ -69,8 +73,10 @@ export function OrderFormModal({
         email: prefillData?.email || '',
         address: prefillData?.address || '',
         productOrServiceDetails: prefillData?.productOrServiceDetails || '',
-        quantity: 1,
-        unitPrice: 0,
+        quantity: prefillData?.quantity ?? 1,
+        purchaseQuantity: prefillData?.purchaseQuantity ?? 0,
+        stockQuantity: prefillData?.stockQuantity ?? 0,
+        unitPrice: prefillData?.unitPrice ?? 0,
         orderDescription: prefillData?.orderDescription || '',
         assignedVendor: '',
         vendorOrderStatus: '',
@@ -103,6 +109,8 @@ export function OrderFormModal({
         },
         productOrServiceDetails: form.productOrServiceDetails,
         quantity: Number(form.quantity),
+        purchaseQuantity: Number(form.purchaseQuantity || 0),
+        stockQuantity: Number(form.stockQuantity || 0),
         pricingInformation: {
           unitPrice: Number(form.unitPrice || 0),
           totalAmount: Number(computedTotal.toFixed(2)),
@@ -151,8 +159,10 @@ export function OrderFormModal({
         <div className="form-grid">
           {!isEdit && (
             <div className="form-field">
-              <label className="form-label">Order Number (Auto if blank)</label>
+              <label className="form-label" htmlFor="order-number">Order Number (Auto if blank)</label>
               <input
+                id="order-number"
+                name="orderNumber"
                 type="text"
                 className="form-input"
                 value={form.orderNumber}
@@ -163,8 +173,10 @@ export function OrderFormModal({
           )}
 
           <div className="form-field">
-            <label className="form-label">Customer Name *</label>
+            <label className="form-label" htmlFor="order-customer-name">Customer Name *</label>
             <input
+              id="order-customer-name"
+              name="customerName"
               type="text"
               className="form-input"
               value={form.customerName}
@@ -174,8 +186,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Company Details</label>
+            <label className="form-label" htmlFor="order-company">Company Details</label>
             <input
+              id="order-company"
+              name="companyDetails"
               type="text"
               className="form-input"
               value={form.companyDetails}
@@ -184,8 +198,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Customer Mobile *</label>
+            <label className="form-label" htmlFor="order-mobile">Customer Mobile *</label>
             <input
+              id="order-mobile"
+              name="mobileNumber"
               type="text"
               className="form-input"
               value={form.mobileNumber}
@@ -195,8 +211,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Customer Email</label>
+            <label className="form-label" htmlFor="order-email">Customer Email</label>
             <input
+              id="order-email"
+              name="email"
               type="email"
               className="form-input"
               value={form.email}
@@ -205,8 +223,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Product / Service *</label>
+            <label className="form-label" htmlFor="order-product">Product / Service *</label>
             <input
+              id="order-product"
+              name="productOrServiceDetails"
               type="text"
               className="form-input"
               value={form.productOrServiceDetails}
@@ -216,8 +236,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Quantity *</label>
+            <label className="form-label" htmlFor="order-quantity">Quantity *</label>
             <input
+              id="order-quantity"
+              name="quantity"
               type="number"
               min={0}
               className="form-input"
@@ -228,8 +250,36 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Unit Price (INR)</label>
+            <label className="form-label" htmlFor="order-purchase-qty">Purchase Qty (Optional)</label>
             <input
+              id="order-purchase-qty"
+              name="purchaseQuantity"
+              type="number"
+              min={0}
+              className="form-input"
+              value={form.purchaseQuantity}
+              onChange={(e) => setField('purchaseQuantity', e.target.value)}
+            />
+          </div>
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="order-stock-qty">Extra Stock Qty (Optional)</label>
+            <input
+              id="order-stock-qty"
+              name="stockQuantity"
+              type="number"
+              min={0}
+              className="form-input"
+              value={form.stockQuantity}
+              onChange={(e) => setField('stockQuantity', e.target.value)}
+            />
+          </div>
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="order-unit-price">Unit Price (INR)</label>
+            <input
+              id="order-unit-price"
+              name="unitPrice"
               type="number"
               min={0}
               step="0.01"
@@ -240,12 +290,12 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Calculated Total</label>
+            <span className="form-label">Calculated Total</span>
             <div className="order-total-preview">{formatCurrency(computedTotal)}</div>
           </div>
 
           <div className="form-field">
-            <label className="form-label">Assigned Vendor</label>
+            <span className="form-label">Assigned Vendor</span>
             <GlassSelect
               value={form.assignedVendor}
               onChange={(val) => setField('assignedVendor', val)}
@@ -258,8 +308,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Expected Delivery Date</label>
+            <label className="form-label" htmlFor="order-delivery-date">Expected Delivery Date</label>
             <input
+              id="order-delivery-date"
+              name="expectedDeliveryDate"
               type="date"
               className="form-input"
               value={form.expectedDeliveryDate}
@@ -268,7 +320,7 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Order Status</label>
+            <span className="form-label">Order Status</span>
             <GlassSelect
               value={form.currentStatus}
               onChange={(val) => setField('currentStatus', val)}
@@ -279,8 +331,10 @@ export function OrderFormModal({
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label">Vendor Activity Category</label>
+            <label className="form-label" htmlFor="order-vendor-category">Vendor Activity Category</label>
             <input
+              id="order-vendor-category"
+              name="vendorActivityCategory"
               type="text"
               className="form-input"
               value={form.vendorActivityCategory}
@@ -290,8 +344,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Vendor Order Status</label>
+            <label className="form-label" htmlFor="order-vendor-status">Vendor Order Status</label>
             <input
+              id="order-vendor-status"
+              name="vendorOrderStatus"
               type="text"
               className="form-input"
               value={form.vendorOrderStatus}
@@ -301,8 +357,10 @@ export function OrderFormModal({
         </div>
 
         <div className="form-field">
-          <label className="form-label">Delivery Address</label>
+          <label className="form-label" htmlFor="order-address">Delivery Address</label>
           <input
+            id="order-address"
+            name="address"
             type="text"
             className="form-input"
             value={form.address}
@@ -312,8 +370,10 @@ export function OrderFormModal({
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label">Order Description</label>
+            <label className="form-label" htmlFor="order-description">Order Description</label>
             <textarea
+              id="order-description"
+              name="orderDescription"
               className="form-textarea"
               rows={2}
               value={form.orderDescription}
@@ -322,8 +382,10 @@ export function OrderFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Internal Remarks</label>
+            <label className="form-label" htmlFor="order-remarks">Internal Remarks</label>
             <textarea
+              id="order-remarks"
+              name="internalRemarks"
               className="form-textarea"
               rows={2}
               value={form.internalRemarks}

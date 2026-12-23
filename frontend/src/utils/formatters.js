@@ -43,3 +43,19 @@ export function formatDurationMinutes(totalMinutes) {
   if (mins || !parts.length) parts.push(`${mins}m`);
   return parts.join(' ');
 }
+
+export function getFollowUpScheduleState(scheduledDate, status = 'Pending') {
+  if (status !== 'Pending' || !scheduledDate) return 'normal';
+  const d = new Date(scheduledDate);
+  if (Number.isNaN(d.getTime())) return 'normal';
+
+  const scheduledKey = d.toISOString().slice(0, 10);
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+
+  if (scheduledKey < todayKey) return 'overdue';
+  if (scheduledKey === todayKey) return 'today';
+  return 'upcoming';
+}

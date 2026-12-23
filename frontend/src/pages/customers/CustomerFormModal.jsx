@@ -90,8 +90,10 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label">Customer Name *</label>
+            <label className="form-label" htmlFor="customer-name">Customer Name *</label>
             <input
+              id="customer-name"
+              name="customerName"
               type="text"
               className="form-input"
               value={form.customerName}
@@ -101,8 +103,10 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
           </div>
 
           <div className="form-field">
-            <label className="form-label">Company Name</label>
+            <label className="form-label" htmlFor="customer-company">Company Name</label>
             <input
+              id="customer-company"
+              name="companyName"
               type="text"
               className="form-input"
               value={form.companyName}
@@ -111,8 +115,10 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
           </div>
 
           <div className="form-field">
-            <label className="form-label">Contact Person</label>
+            <label className="form-label" htmlFor="customer-contact">Contact Person</label>
             <input
+              id="customer-contact"
+              name="contactPerson"
               type="text"
               className="form-input"
               value={form.contactPerson}
@@ -121,8 +127,10 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
           </div>
 
           <div className="form-field">
-            <label className="form-label">Mobile Number *</label>
+            <label className="form-label" htmlFor="customer-mobile">Mobile Number *</label>
             <input
+              id="customer-mobile"
+              name="mobileNumber"
               type="text"
               className="form-input"
               value={form.mobileNumber}
@@ -132,8 +140,10 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
           </div>
 
           <div className="form-field">
-            <label className="form-label">Email Address</label>
+            <label className="form-label" htmlFor="customer-email">Email Address</label>
             <input
+              id="customer-email"
+              name="email"
               type="email"
               className="form-input"
               value={form.email}
@@ -142,9 +152,11 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
           </div>
 
           <div className="form-field customer-status-field">
-            <label className="form-label">Status</label>
-            <label className="customer-checkbox-label">
+            <span className="form-label">Status</span>
+            <label className="customer-checkbox-label" htmlFor="customer-active">
               <input
+                id="customer-active"
+                name="isActive"
                 type="checkbox"
                 checked={form.isActive}
                 onChange={(e) => setField('isActive', e.target.checked)}
@@ -155,8 +167,10 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
         </div>
 
         <div className="form-field">
-          <label className="form-label">Address</label>
+          <label className="form-label" htmlFor="customer-address">Address</label>
           <input
+            id="customer-address"
+            name="address"
             type="text"
             className="form-input"
             value={form.address}
@@ -165,8 +179,10 @@ export function CustomerFormModal({ isOpen, onClose, onSubmit, initialCustomer =
         </div>
 
         <div className="form-field">
-          <label className="form-label">Remarks</label>
+          <label className="form-label" htmlFor="customer-remarks">Remarks</label>
           <textarea
+            id="customer-remarks"
+            name="remarks"
             className="form-textarea"
             rows={2}
             value={form.remarks}

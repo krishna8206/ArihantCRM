@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { STATUS_COLOR_MAP, resolveStatusColor } from '../../utils/statusColors';
 import './StatusDot.css';
 
@@ -12,7 +13,9 @@ export function StatusDot({
   title = null,
 }) {
   const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
+  const [popoverPos, setPopoverPos] = useState({ top: 0, bottom: 'auto', left: 0 });
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const resolved = resolveStatusColor(status, color);
   const isInteractive = typeof onChange === 'function' && Array.isArray(options) && options.length > 0;
   const tooltip = title || status || resolved.label;
@@ -20,10 +23,36 @@ export function StatusDot({
   useEffect(() => {
     if (!open) return undefined;
 
+    function updatePosition() {
+      if (!triggerRef.current) return;
+      const rect = triggerRef.current.getBoundingClientRect();
+      const menuWidth = 195;
+      const spaceBelow = window.innerHeight - rect.bottom - 12;
+      const spaceAbove = rect.top - 12;
+      const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const clampedLeft = Math.max(
+        12,
+        Math.min(rect.left, window.innerWidth - menuWidth - 12)
+      );
+
+      setPopoverPos({
+        top: openUpward ? 'auto' : `${rect.bottom + 6}px`,
+        bottom: openUpward ? `${window.innerHeight - rect.top + 6}px` : 'auto',
+        left: `${clampedLeft}px`,
+        maxHeight: `${Math.max(120, Math.min(260, openUpward ? spaceAbove : spaceBelow))}px`,
+      });
+    }
+
+    updatePosition();
+
     function handleOutsideClick(e) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
-        setOpen(false);
+      if (
+        triggerRef.current?.contains(e.target) ||
+        menuRef.current?.contains(e.target)
+      ) {
+        return;
       }
+      setOpen(false);
     }
 
     function handleEscape(e) {
@@ -32,9 +61,13 @@ export function StatusDot({
 
     document.addEventListener('mousedown', handleOutsideClick);
     document.addEventListener('keydown', handleEscape);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
     };
   }, [open]);
 
@@ -57,8 +90,9 @@ export function StatusDot({
   }
 
   return (
-    <span className="status-dot-wrap status-dot-interactive-wrap" ref={wrapRef}>
+    <span className="status-dot-wrap status-dot-interactive-wrap">
       <button
+        ref={triggerRef}
         type="button"
         className={`status-dot-trigger ${showLabel ? 'status-dot-with-label' : ''}`}
         onClick={(e) => {
@@ -73,41 +107,50 @@ export function StatusDot({
         {showLabel && <span className="status-dot-label">{status || '-'}</span>}
       </button>
 
-      {open && (
-        <div
-          className="status-dot-popover"
-          role="menu"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {options.map((opt) => {
-            const optValue = typeof opt === 'string' ? opt : opt.value;
-            const optLabel = typeof opt === 'string' ? opt : opt.label;
-            const optColor = resolveStatusColor(optValue);
-            const active = optValue === status;
-            return (
-              <button
-                key={optValue}
-                type="button"
-                role="menuitem"
-                className={`status-dot-option ${active ? 'is-active' : ''}`}
-                onClick={() => {
-                  setOpen(false);
-                  if (!active) onChange(optValue);
-                }}
-              >
-                <span
-                  className="status-dot status-dot-sm"
-                  style={{
-                    '--status-dot-color': optColor.hex,
-                    '--status-dot-ring': optColor.ring,
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="status-dot-popover"
+            role="menu"
+            style={{
+              top: popoverPos.top,
+              bottom: popoverPos.bottom,
+              left: popoverPos.left,
+              maxHeight: popoverPos.maxHeight,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {options.map((opt) => {
+              const optValue = typeof opt === 'string' ? opt : opt.value;
+              const optLabel = typeof opt === 'string' ? opt : opt.label;
+              const optColor = resolveStatusColor(optValue);
+              const active = optValue === status;
+              return (
+                <button
+                  key={optValue}
+                  type="button"
+                  role="menuitem"
+                  className={`status-dot-option ${active ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setOpen(false);
+                    if (!active) onChange(optValue);
                   }}
-                />
-                <span>{optLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                >
+                  <span
+                    className="status-dot status-dot-sm"
+                    style={{
+                      '--status-dot-color': optColor.hex,
+                      '--status-dot-ring': optColor.ring,
+                    }}
+                  />
+                  <span>{optLabel}</span>
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </span>
   );
 }

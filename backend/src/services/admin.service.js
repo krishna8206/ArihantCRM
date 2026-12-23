@@ -3,6 +3,7 @@ const Role = require('../models/Role.model');
 const SystemConfig = require('../models/SystemConfig.model');
 const AuditLog = require('../models/AuditLog.model');
 const { sendEmailMessage } = require('./integrations/email.provider');
+const { syncIndiaMartLeads } = require('./integrations/indiamart.provider');
 const ApiError = require('../utils/ApiError');
 const { MODULES } = require('../config/constants');
 const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
@@ -159,6 +160,15 @@ function sanitizeSystemConfig(configDoc) {
     fromName: email.fromName || '',
     fromAddress: email.fromAddress || '',
   };
+  const im = obj.indiamartSettings || {};
+  obj.indiamartSettings = {
+    enabled: Boolean(im.enabled),
+    endpointUrl: im.endpointUrl || 'https://mapi.indiamart.com/wservce/crm/crmListing/v2/',
+    apiKey: '',
+    hasApiKey: Boolean(im.apiKey),
+    lastSyncedAt: im.lastSyncedAt || null,
+    lastSyncCount: im.lastSyncCount || 0,
+  };
   return obj;
 }
 
@@ -196,6 +206,26 @@ async function updateSystemConfig(payload, actorId) {
       fromAddress: incomingEmail.fromAddress ?? existingEmail.fromAddress ?? '',
     };
   }
+  if (nextPayload.indiamartSettings) {
+    const existingIm = config.indiamartSettings || {};
+    const incomingIm = nextPayload.indiamartSettings;
+    nextPayload.indiamartSettings = {
+      enabled:
+        incomingIm.enabled !== undefined
+          ? Boolean(incomingIm.enabled)
+          : Boolean(existingIm.enabled),
+      endpointUrl:
+        incomingIm.endpointUrl ??
+        existingIm.endpointUrl ??
+        'https://mapi.indiamart.com/wservce/crm/crmListing/v2/',
+      apiKey:
+        incomingIm.apiKey && incomingIm.apiKey.trim()
+          ? incomingIm.apiKey.trim()
+          : existingIm.apiKey || '',
+      lastSyncedAt: existingIm.lastSyncedAt || null,
+      lastSyncCount: existingIm.lastSyncCount || 0,
+    };
+  }
 
   Object.assign(config, nextPayload, { updatedBy: actorId });
   await config.save();
@@ -230,6 +260,24 @@ async function sendTestEmail(to, actorId) {
     module: MODULES.ADMIN,
     action: 'TEST_EMAIL_SENT',
     details: { to, messageId: result.providerMessageId },
+  });
+
+  return result;
+}
+
+async function triggerIndiaMartSync(actorId) {
+  let result;
+  try {
+    result = await syncIndiaMartLeads({ actorId, throwOnUnconfigured: true });
+  } catch (err) {
+    throw new ApiError(400, err.message || 'IndiaMART sync failed.');
+  }
+
+  await AuditLog.create({
+    actor: actorId,
+    module: MODULES.ADMIN,
+    action: 'INDIAMART_SYNC_TRIGGERED',
+    details: { fetched: result.fetched, imported: result.imported, skipped: result.skipped },
   });
 
   return result;
@@ -292,5 +340,6 @@ module.exports = {
   getSystemConfig,
   updateSystemConfig,
   sendTestEmail,
+  triggerIndiaMartSync,
   listAuditLogs,
 };
