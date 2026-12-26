@@ -119,3 +119,24 @@
   gap: 8px;
   min-width: 320px;
 }
+
+@media (max-width: 640px) {
+  .settings-add-row {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .settings-test-email-controls {
+    min-width: 0;
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .settings-footer {
+    flex-direction: column-reverse;
+  }
+
+  .settings-footer .btn {
+    width: 100%;
+  }
+}

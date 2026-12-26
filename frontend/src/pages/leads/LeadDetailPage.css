@@ -45,6 +45,10 @@
   margin-bottom: var(--space-section);
 }
 
+.lead-detail-grid > .card {
+  min-width: 0;
+}
+
 .lead-section-heading {
   font-size: 15px;
   font-weight: 700;
@@ -52,9 +56,17 @@
 }
 
 .lead-info-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.lead-info-list > div {
+  min-width: 0;
+}
+
+.lead-info-list > div:nth-child(n + 3) {
+  grid-column: 1 / -1;
 }
 
 .lead-info-list dt {
@@ -68,6 +80,61 @@
   font-size: 13.5px;
   color: var(--color-text);
   margin-top: 2px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.lead-detail-items-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.lead-detail-items-heading {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.lead-detail-items-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: rgba(248, 250, 252, 0.72);
+}
+
+.lead-detail-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.lead-detail-items-table th,
+.lead-detail-items-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  vertical-align: top;
+}
+
+.lead-detail-items-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.lead-detail-items-table th {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: rgba(241, 245, 249, 0.75);
+}
+
+.lead-detail-rate-col {
+  text-align: right !important;
+  white-space: nowrap;
 }
 
 .lead-timeline {
@@ -122,4 +189,45 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .lead-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lead-stage-field,
+  .lead-stage-remarks {
+    min-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .lead-detail-title-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lead-detail-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .lead-detail-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .lead-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lead-info-list {
+    gap: 10px 12px;
+  }
+
+  .lead-detail-items-table th,
+  .lead-detail-items-table td {
+    padding: 7px 8px;
+    font-size: 12.5px;
+  }
 }

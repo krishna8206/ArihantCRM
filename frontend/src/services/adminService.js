@@ -50,6 +50,11 @@ export async function syncIndiaMartLeads() {
   return data.data;
 }
 
+export async function sendDailyReportNow() {
+  const { data } = await apiClient.post('/admin/daily-report/send-now');
+  return data.data;
+}
+
 export async function listAuditLogs(params = {}) {
   const { data } = await apiClient.get('/admin/audit-logs', { params });
   return data;

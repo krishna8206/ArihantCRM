@@ -27,3 +27,26 @@
   gap: var(--space-section);
   margin-bottom: var(--space-section);
 }
+
+@media (max-width: 640px) {
+  .ledger-detail-title-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ledger-detail-name-line {
+    flex-wrap: wrap;
+  }
+
+  .ledger-detail-actions {
+    width: 100%;
+  }
+
+  .ledger-detail-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .ledger-detail-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

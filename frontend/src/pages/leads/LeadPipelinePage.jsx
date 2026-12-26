@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Clock,
   ExternalLink,
+  MessageCircle,
   MessageSquare,
   PackagePlus,
 } from 'lucide-react';
@@ -22,7 +23,7 @@ import { MODULES, PERMISSIONS } from '../../config/constants';
 import { getPipelineSummary, listLeads, transitionLeadStage } from '../../services/leadService';
 import { createOrder } from '../../services/orderService';
 import { listVendors } from '../../services/vendorService';
-import { formatDate } from '../../utils/formatters';
+import { buildWhatsAppUrl, formatDate } from '../../utils/formatters';
 import './LeadPipelinePage.css';
 
 export function LeadPipelinePage() {
@@ -316,6 +317,18 @@ export function LeadPipelinePage() {
                         >
                           <ExternalLink size={14} />
                         </button>
+                        {buildWhatsAppUrl(lead.mobileNumber) && (
+                          <a
+                            href={buildWhatsAppUrl(lead.mobileNumber)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="pipeline-wa-btn"
+                            title={`Chat on WhatsApp (${lead.mobileNumber})`}
+                            aria-label={`Chat on WhatsApp with ${displayCompany}`}
+                          >
+                            <MessageCircle size={14} />
+                          </a>
+                        )}
                         {canSendComm && lead.mobileNumber && (
                           <button
                             type="button"

@@ -56,3 +56,35 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+@media (max-width: 768px) {
+  .filter-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .filter-search-box {
+    min-width: 100%;
+    max-width: 100%;
+  }
+
+  .filter-control {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-control {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .filter-bar-actions {
+    width: 100%;
+  }
+
+  .filter-bar-actions .btn {
+    flex: 1 1 auto;
+  }
+}

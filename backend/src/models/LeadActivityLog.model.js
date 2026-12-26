@@ -17,6 +17,7 @@ const leadActivityLogSchema = new mongoose.Schema(
         'FIRST_RESPONSE',
         'FOLLOW_UP_ADDED',
         'COMMUNICATION',
+        'ORDER_CREATED',
         'UPDATED',
       ],
       required: true,

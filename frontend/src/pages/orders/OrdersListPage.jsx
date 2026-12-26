@@ -11,6 +11,7 @@ import {
   Clock,
   AlertTriangle,
   CheckCircle2,
+  MessageCircle,
   MessageSquare,
   Mail,
   LayoutGrid,
@@ -44,7 +45,7 @@ import {
   updateOrder,
   updateOrderStatus,
 } from '../../services/orderService';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { buildWhatsAppUrl, formatCurrency, formatDate } from '../../utils/formatters';
 import { triggerBlobDownload } from '../../utils/downloadHelper';
 import './OrdersListPage.css';
 
@@ -489,27 +490,41 @@ export function OrdersListPage() {
                     <strong title={group.customerName}>{group.customerName}</strong>
                     <span className="order-party-count">{group.items.length}</span>
                   </div>
-                  {canAdd && (
-                    <button
-                      type="button"
-                      className="order-party-add-btn"
-                      title={`Add order for ${group.customerName}`}
-                      aria-label={`Add order for ${group.customerName}`}
-                      onClick={() => {
-                        setEditingOrder(null);
-                        setPrefillOrder({
-                          customerName: group.customerName,
-                          companyDetails: group.companyDetails,
-                          mobileNumber: group.contactInformation?.mobileNumber || '',
-                          email: group.contactInformation?.email || '',
-                          address: group.contactInformation?.address || '',
-                        });
-                        setFormOpen(true);
-                      }}
-                    >
-                      <Plus size={14} />
-                    </button>
-                  )}
+                  <div className="order-party-head-actions">
+                    {buildWhatsAppUrl(group.contactInformation?.mobileNumber) && (
+                      <a
+                        href={buildWhatsAppUrl(group.contactInformation?.mobileNumber)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="order-party-wa-btn"
+                        title={`Chat on WhatsApp (${group.contactInformation?.mobileNumber})`}
+                        aria-label={`Chat on WhatsApp with ${group.customerName}`}
+                      >
+                        <MessageCircle size={13} />
+                      </a>
+                    )}
+                    {canAdd && (
+                      <button
+                        type="button"
+                        className="order-party-add-btn"
+                        title={`Add order for ${group.customerName}`}
+                        aria-label={`Add order for ${group.customerName}`}
+                        onClick={() => {
+                          setEditingOrder(null);
+                          setPrefillOrder({
+                            customerName: group.customerName,
+                            companyDetails: group.companyDetails,
+                            mobileNumber: group.contactInformation?.mobileNumber || '',
+                            email: group.contactInformation?.email || '',
+                            address: group.contactInformation?.address || '',
+                          });
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="order-party-items">

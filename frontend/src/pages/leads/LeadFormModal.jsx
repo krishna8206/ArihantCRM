@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { GlassSelect } from '../../components/common/GlassSelect';
 import { useConfig } from '../../hooks/useConfig';
 import { DEFAULT_LEAD_CATEGORIES, DEFAULT_LEAD_STAGES } from '../../config/constants';
 import './LeadFormModal.css';
 
+const EMPTY_ITEM = { itemName: '', quantityOrSize: '', rate: '' };
+
 export function LeadFormModal({
   isOpen,
   onClose,
   onSubmit,
   initialLead = null,
+  defaultStage = null,
   categories = DEFAULT_LEAD_CATEGORIES,
   stages = DEFAULT_LEAD_STAGES,
 }) {
@@ -27,11 +31,10 @@ export function LeadFormModal({
     email: '',
     businessAddress: '',
     leadSource: leadSources[0] || 'Direct',
-    productName: '',
-    quantity: '',
+    items: [{ ...EMPTY_ITEM }],
     isProspect: false,
     category: categories[0] || 'New Lead',
-    currentStage: stages[0] || 'Enquiry Received',
+    currentStage: defaultStage || stages[0] || 'Enquiry Received',
     followUpDate: '',
     requirementDetails: '',
     enquiryDescription: '',
@@ -44,6 +47,23 @@ export function LeadFormModal({
     if (!isOpen) return;
     setError('');
     if (initialLead) {
+      const existingItems =
+        Array.isArray(initialLead.items) && initialLead.items.length > 0
+          ? initialLead.items.map((item) => ({
+              itemName: item.itemName || '',
+              quantityOrSize: item.quantityOrSize || '',
+              rate: item.rate ?? '',
+            }))
+          : initialLead.productName || initialLead.quantity
+            ? [
+                {
+                  itemName: initialLead.productName || '',
+                  quantityOrSize: initialLead.quantity || '',
+                  rate: '',
+                },
+              ]
+            : [{ ...EMPTY_ITEM }];
+
       setForm({
         leadName: initialLead.leadName || '',
         companyName: initialLead.companyName || '',
@@ -52,8 +72,7 @@ export function LeadFormModal({
         email: initialLead.email || '',
         businessAddress: initialLead.businessAddress || '',
         leadSource: initialLead.leadSource || leadSources[0] || 'Direct',
-        productName: initialLead.productName || '',
-        quantity: initialLead.quantity || '',
+        items: existingItems,
         isProspect: Boolean(initialLead.isProspect),
         category: initialLead.category || categories[0] || 'New Lead',
         currentStage: initialLead.currentStage || stages[0] || 'Enquiry Received',
@@ -73,29 +92,69 @@ export function LeadFormModal({
         email: '',
         businessAddress: '',
         leadSource: leadSources[0] || 'Direct',
-        productName: '',
-        quantity: '',
+        items: [{ ...EMPTY_ITEM }],
         isProspect: false,
         category: categories[0] || 'New Lead',
-        currentStage: stages[0] || 'Enquiry Received',
+        currentStage: defaultStage || stages[0] || 'Enquiry Received',
         followUpDate: '',
         requirementDetails: '',
         enquiryDescription: '',
         internalRemarks: '',
       });
     }
-  }, [isOpen, initialLead, categories, stages, leadSources]);
+  }, [isOpen, initialLead, defaultStage, categories, stages, leadSources]);
 
   function setField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  function updateItem(index, key, value) {
+    setForm((prev) => ({
+      ...prev,
+      items: prev.items.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
+    }));
+  }
+
+  function addItemRow() {
+    setForm((prev) => ({
+      ...prev,
+      items: [...prev.items, { ...EMPTY_ITEM }],
+    }));
+  }
+
+  function removeItemRow(index) {
+    setForm((prev) => {
+      if (prev.items.length <= 1) {
+        return { ...prev, items: [{ ...EMPTY_ITEM }] };
+      }
+      return { ...prev, items: prev.items.filter((_, i) => i !== index) };
+    });
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!form.leadName.trim() && !form.companyName.trim()) {
+      setError('Please enter either a Lead / Person Name or a Company Name.');
+      return;
+    }
+
     setError('');
     setSubmitting(true);
     try {
-      const payload = { ...form };
+      const cleanedItems = form.items
+        .map((item) => ({
+          itemName: String(item.itemName || '').trim(),
+          quantityOrSize: String(item.quantityOrSize || '').trim(),
+          rate: Number(item.rate || 0) || 0,
+        }))
+        .filter((item) => item.itemName || item.quantityOrSize);
+
+      const payload = {
+        ...form,
+        items: cleanedItems,
+        productName: cleanedItems.map((i) => i.itemName).filter(Boolean).join(', '),
+        quantity: cleanedItems.map((i) => i.quantityOrSize).filter(Boolean).join(', '),
+      };
       if (!payload.followUpDate) delete payload.followUpDate;
       if (isEdit) delete payload.currentStage;
       await onSubmit(payload);
@@ -125,19 +184,25 @@ export function LeadFormModal({
       }
     >
       <form id="lead-form" className="lead-form" onSubmit={handleSubmit}>
+        {!isEdit && (
+          <div className="lead-stage-banner">
+            <span>Target Pipeline Stage:</span>
+            <strong>{form.currentStage}</strong>
+          </div>
+        )}
         {error && <div className="alert-error">{error}</div>}
 
         <div className="form-grid">
           <div className="form-field">
-            <label className="form-label" htmlFor="lead-name">Lead Name *</label>
+            <label className="form-label" htmlFor="lead-name">Lead / Person Name</label>
             <input
               id="lead-name"
               name="leadName"
               type="text"
               className="form-input"
+              placeholder="Required if Company Name is blank"
               value={form.leadName}
               onChange={(e) => setField('leadName', e.target.value)}
-              required
             />
           </div>
 
@@ -148,6 +213,7 @@ export function LeadFormModal({
               name="companyName"
               type="text"
               className="form-input"
+              placeholder="e.g., XYZ Pvt Ltd"
               value={form.companyName}
               onChange={(e) => setField('companyName', e.target.value)}
             />
@@ -166,7 +232,7 @@ export function LeadFormModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label" htmlFor="lead-mobile">Mobile Number *</label>
+            <label className="form-label" htmlFor="lead-mobile">Mobile Number</label>
             <input
               id="lead-mobile"
               name="mobileNumber"
@@ -174,7 +240,6 @@ export function LeadFormModal({
               className="form-input"
               value={form.mobileNumber}
               onChange={(e) => setField('mobileNumber', e.target.value)}
-              required
             />
           </div>
 
@@ -201,32 +266,6 @@ export function LeadFormModal({
                   : [form.leadSource, ...leadSources]
               }
               placeholder="Select Lead Source"
-            />
-          </div>
-
-          <div className="form-field">
-            <label className="form-label" htmlFor="lead-product">Product Name</label>
-            <input
-              id="lead-product"
-              name="productName"
-              type="text"
-              className="form-input"
-              placeholder="e.g., Bearing, Grease, Lathe"
-              value={form.productName}
-              onChange={(e) => setField('productName', e.target.value)}
-            />
-          </div>
-
-          <div className="form-field">
-            <label className="form-label" htmlFor="lead-quantity">Quantity</label>
-            <input
-              id="lead-quantity"
-              name="quantity"
-              type="text"
-              className="form-input"
-              placeholder="e.g., 50 kg, 2 Units"
-              value={form.quantity}
-              onChange={(e) => setField('quantity', e.target.value)}
             />
           </div>
 
@@ -260,6 +299,76 @@ export function LeadFormModal({
               value={form.followUpDate}
               onChange={(e) => setField('followUpDate', e.target.value)}
             />
+          </div>
+        </div>
+
+        <div className="lead-items-box">
+          <div className="lead-items-header">
+            <span className="form-label">Inquired Items (Manual Entry)</span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={addItemRow}>
+              <Plus size={14} /> Add Item
+            </button>
+          </div>
+          <div className="lead-items-table-wrap">
+            <table className="lead-items-table">
+              <thead>
+                <tr>
+                  <th>Item Name</th>
+                  <th>Qty / Size</th>
+                  <th>Rate (INR)</th>
+                  <th aria-label="Remove" />
+                </tr>
+              </thead>
+              <tbody>
+                {form.items.map((item, idx) => (
+                  <tr key={idx}>
+                    <td>
+                      <input
+                        type="text"
+                        className="form-input"
+                        aria-label={`Item Name ${idx + 1}`}
+                        placeholder='e.g., Stretch Film'
+                        value={item.itemName}
+                        onChange={(e) => updateItem(idx, 'itemName', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        className="form-input"
+                        aria-label={`Qty / Size ${idx + 1}`}
+                        placeholder='e.g., 500kg 18"'
+                        value={item.quantityOrSize}
+                        onChange={(e) => updateItem(idx, 'quantityOrSize', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        className="form-input"
+                        aria-label={`Rate ${idx + 1}`}
+                        placeholder="0.00"
+                        value={item.rate}
+                        onChange={(e) => updateItem(idx, 'rate', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        title="Remove row"
+                        aria-label={`Remove item ${idx + 1}`}
+                        onClick={() => removeItemRow(idx)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
 

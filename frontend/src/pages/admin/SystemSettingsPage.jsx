@@ -5,6 +5,7 @@ import { DEFAULT_CONFIG } from '../../config/constants';
 import { useConfig } from '../../hooks/useConfig';
 import {
   getSystemConfig,
+  sendDailyReportNow,
   sendTestEmail,
   syncIndiaMartLeads,
   updateSystemConfig,
@@ -103,6 +104,7 @@ export function SystemSettingsPage() {
   const [testingEmail, setTestingEmail] = useState(false);
   const [testEmailTo, setTestEmailTo] = useState('');
   const [syncingIm, setSyncingIm] = useState(false);
+  const [sendingDaily, setSendingDaily] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -156,6 +158,17 @@ export function SystemSettingsPage() {
             'https://mapi.indiamart.com/wservce/crm/crmListing/v2/',
           apiKey: config.indiamartSettings?.apiKey || '',
         },
+        dailyReportSettings: {
+          enabled: Boolean(config.dailyReportSettings?.enabled),
+          recipients: String(
+            Array.isArray(config.dailyReportSettings?.recipients)
+              ? config.dailyReportSettings.recipients.join(', ')
+              : config.dailyReportSettings?.recipients || ''
+          )
+            .split(',')
+            .map((e) => e.trim())
+            .filter(Boolean),
+        },
       });
       const merged = { ...DEFAULT_CONFIG, ...updated };
       setConfig(merged);
@@ -199,6 +212,35 @@ export function SystemSettingsPage() {
         [key]: value,
       },
     }));
+  }
+
+  function updateDailyField(key, value) {
+    setConfig((prev) => ({
+      ...prev,
+      dailyReportSettings: {
+        ...(prev.dailyReportSettings || {}),
+        [key]: value,
+      },
+    }));
+  }
+
+  async function handleSendDailyNow() {
+    setSendingDaily(true);
+    setMessage('');
+    setError('');
+    try {
+      const res = await sendDailyReportNow();
+      setMessage(
+        `Daily closing Excel report emailed to ${(res.recipients || []).join(', ') || 'Admin'}.`
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          'Failed to send daily report. Configure SMTP settings and recipients first.'
+      );
+    } finally {
+      setSendingDaily(false);
+    }
   }
 
   async function handleIndiaMartSync() {
@@ -625,6 +667,63 @@ export function SystemSettingsPage() {
                 <span className="settings-hint" style={{ margin: 0 }}>
                   Last synced: {new Date(config.indiamartSettings.lastSyncedAt).toLocaleString()} (
                   {config.indiamartSettings.lastSyncCount || 0} imported)
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="settings-list-box">
+            <div className="settings-list-header">
+              <h4>
+                <Mail size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                Automated 9:00 PM Daily Closing Excel Report
+              </h4>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleSendDailyNow}
+                disabled={sendingDaily}
+              >
+                <Send size={13} /> {sendingDaily ? 'Sending...' : 'Send Daily Report Now'}
+              </button>
+            </div>
+            <p className="settings-hint">
+              Automatically emails a multi-sheet Excel closing snapshot (Daily Summary, Daily
+              Activity across all users, Open Leads by Stage, and Open Orders &amp; Purchases) every
+              day at 9:00 PM IST.
+            </p>
+            <div className="form-field">
+              <label className="form-label" htmlFor="settings-daily-recipients">
+                Recipient Emails (comma-separated; defaults to active Admin emails if blank)
+              </label>
+              <input
+                id="settings-daily-recipients"
+                name="dailyReportRecipients"
+                type="text"
+                className="form-input"
+                placeholder="owner@arihantengineering.com, manager@arihantengineering.com"
+                value={
+                  Array.isArray(config.dailyReportSettings?.recipients)
+                    ? config.dailyReportSettings.recipients.join(', ')
+                    : config.dailyReportSettings?.recipients || ''
+                }
+                onChange={(e) => updateDailyField('recipients', e.target.value)}
+              />
+            </div>
+            <div className="settings-test-email-row" style={{ marginTop: 8 }}>
+              <label className="settings-checkbox" htmlFor="settings-daily-enabled">
+                <input
+                  id="settings-daily-enabled"
+                  name="dailyReportEnabled"
+                  type="checkbox"
+                  checked={Boolean(config.dailyReportSettings?.enabled)}
+                  onChange={(e) => updateDailyField('enabled', e.target.checked)}
+                />
+                <span>Enable automatic 9:00 PM IST daily closing email</span>
+              </label>
+              {config.dailyReportSettings?.lastSentAt && (
+                <span className="settings-hint" style={{ margin: 0 }}>
+                  Last sent: {new Date(config.dailyReportSettings.lastSentAt).toLocaleString()}
                 </span>
               )}
             </div>

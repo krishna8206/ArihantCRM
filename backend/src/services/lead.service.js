@@ -2,7 +2,9 @@ const Lead = require('../models/Lead.model');
 const LeadActivityLog = require('../models/LeadActivityLog.model');
 const FollowUp = require('../models/FollowUp.model');
 const Customer = require('../models/Customer.model');
+const Order = require('../models/Order.model');
 const SystemConfig = require('../models/SystemConfig.model');
+const { generateOrderNumber } = require('./order.service');
 const ApiError = require('../utils/ApiError');
 const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 const { diffInMinutes } = require('../utils/timeCalculations');
@@ -17,18 +19,39 @@ async function getConfig() {
   return config;
 }
 
+function normalizeLeadItemsAndSummary(payload = {}) {
+  const next = { ...payload };
+  if (Array.isArray(next.items)) {
+    const cleaned = next.items
+      .map((item) => ({
+        itemName: String(item.itemName || '').trim(),
+        quantityOrSize: String(item.quantityOrSize || '').trim(),
+        rate: Number(item.rate || 0) || 0,
+      }))
+      .filter((item) => item.itemName || item.quantityOrSize);
+    next.items = cleaned;
+    if (cleaned.length > 0) {
+      next.productName = cleaned.map((i) => i.itemName).filter(Boolean).join(', ');
+      next.quantity = cleaned.map((i) => i.quantityOrSize).filter(Boolean).join(', ');
+    }
+  }
+  return next;
+}
+
 async function syncCustomerFromLead(lead, actorId = null) {
   if (!lead || lead.isDeleted) return null;
 
-  const existing = await Customer.findOne({
-    $or: [{ linkedLead: lead._id }, { mobileNumber: lead.mobileNumber }],
-  });
+  const orConditions = [{ linkedLead: lead._id }];
+  if (lead.mobileNumber && lead.mobileNumber.trim()) {
+    orConditions.push({ mobileNumber: lead.mobileNumber.trim() });
+  }
+  const existing = await Customer.findOne({ $or: orConditions });
 
   const customerFields = {
-    customerName: lead.leadName,
+    customerName: lead.leadName || lead.companyName || 'Unnamed Customer',
     companyName: lead.companyName || '',
     contactPerson: lead.contactPerson || '',
-    mobileNumber: lead.mobileNumber,
+    mobileNumber: lead.mobileNumber || '',
     email: lead.email || '',
     address: lead.businessAddress || '',
     remarks: lead.internalRemarks || '',
@@ -50,8 +73,16 @@ async function syncCustomerFromLead(lead, actorId = null) {
 
 async function createLead(payload, actorId) {
   const config = await getConfig();
-  const category = payload.category || config.leadCategories[0];
-  const currentStage = payload.currentStage || config.leadStages[0];
+  const normalized = normalizeLeadItemsAndSummary(payload);
+  const resolvedLeadName =
+    String(normalized.leadName || '').trim() || String(normalized.companyName || '').trim();
+
+  if (!resolvedLeadName) {
+    throw new ApiError(400, 'Either Lead Name or Company Name is required.');
+  }
+
+  const category = normalized.category || config.leadCategories[0];
+  const currentStage = normalized.currentStage || config.leadStages[0];
 
   if (!config.leadCategories.includes(category)) {
     throw new ApiError(400, `Invalid lead category '${category}'.`);
@@ -62,10 +93,11 @@ async function createLead(payload, actorId) {
 
   const now = new Date();
   const lead = await Lead.create({
-    ...payload,
+    ...normalized,
+    leadName: resolvedLeadName,
     category,
     currentStage,
-    leadCreationDate: payload.leadCreationDate || now,
+    leadCreationDate: normalized.leadCreationDate || now,
     stageEnteredAt: now,
     createdBy: actorId,
   });
@@ -172,8 +204,12 @@ async function updateLead(leadId, payload, actorId) {
     throw new ApiError(400, `Invalid lead category '${payload.category}'.`);
   }
 
+  const normalized = normalizeLeadItemsAndSummary(payload);
   const previousCategory = lead.category;
-  Object.assign(lead, payload);
+  Object.assign(lead, normalized);
+  if (!String(lead.leadName || '').trim() && String(lead.companyName || '').trim()) {
+    lead.leadName = lead.companyName.trim();
+  }
   await lead.save();
   await syncCustomerFromLead(lead, actorId);
 
@@ -244,6 +280,71 @@ async function transitionStage(leadId, { stage, remarks }, actorId) {
     remarks: remarks || `Moved from '${previousStage}' to '${stage}'`,
     performedBy: actorId,
   });
+
+  const stageLower = stage.toLowerCase();
+  if (stageLower.includes('order confirmation') || stageLower.includes('converted')) {
+    const existingOrder = await Order.findOne({ linkedLead: lead._id, isDeleted: false });
+    if (!existingOrder) {
+      const parsedQtyMatch = String(lead.quantity || '').match(/[\d.]+/);
+      const parsedQty = parsedQtyMatch ? Math.max(1, Number(parsedQtyMatch[0])) : 1;
+      const itemsList = Array.isArray(lead.items) ? lead.items : [];
+      const totalFromItems = itemsList.reduce((sum, item) => {
+        const itemQtyMatch = String(item.quantityOrSize || '').match(/[\d.]+/);
+        const itemQty = itemQtyMatch ? Number(itemQtyMatch[0]) : 1;
+        return sum + (Number(item.rate || 0) * itemQty);
+      }, 0);
+      const firstRate = itemsList.length > 0 ? Number(itemsList[0].rate || 0) : 0;
+
+      const mappedOrderItems = itemsList.map((item, idx) => {
+        const itemQtyMatch = String(item.quantityOrSize || '').match(/[\d.]+/);
+        const itemQty = itemQtyMatch ? Number(itemQtyMatch[0]) : 1;
+        return {
+          serialNumber: idx + 1,
+          itemName: item.itemName || '',
+          quantity: itemQty,
+          uom: 'Nos',
+          rate: Number(item.rate || 0),
+          stage: 'Pending',
+        };
+      });
+
+      const orderNumber = await generateOrderNumber();
+      await Order.create({
+        orderNumber,
+        customerName: lead.companyName || lead.leadName || 'Unnamed Customer',
+        companyDetails: lead.companyName || '',
+        contactInformation: {
+          mobileNumber: lead.mobileNumber || '',
+          email: lead.email || '',
+          address: lead.businessAddress || '',
+        },
+        productOrServiceDetails:
+          lead.productName ||
+          itemsList.map((i) => i.itemName).filter(Boolean).join(', ') ||
+          lead.requirementDetails ||
+          'Order from Lead',
+        quantity: parsedQty,
+        items: mappedOrderItems,
+        pricingInformation: {
+          unitPrice: firstRate,
+          totalAmount: Number(totalFromItems.toFixed(2)),
+          currency: 'INR',
+        },
+        orderDescription: lead.enquiryDescription || lead.requirementDetails || '',
+        currentStatus: config.orderStatuses[0] || 'New Order',
+        internalRemarks: lead.internalRemarks || `Auto-created from Lead stage '${stage}'`,
+        linkedLead: lead._id,
+        createdBy: actorId,
+      });
+
+      await LeadActivityLog.create({
+        lead: lead._id,
+        activityType: 'ORDER_CREATED',
+        remarks: `Auto-created Order ${orderNumber} on stage '${stage}'`,
+        performedBy: actorId,
+      });
+    }
+  }
 
   return lead;
 }

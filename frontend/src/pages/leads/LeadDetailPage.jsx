@@ -252,6 +252,35 @@ export function LeadDetailPage() {
               <dd>{lead.internalRemarks || '-'}</dd>
             </div>
           </dl>
+          {Array.isArray(lead.items) && lead.items.length > 0 && (
+            <div className="lead-detail-items-section">
+              <h4 className="lead-detail-items-heading">
+                Inquired Items ({lead.items.length})
+              </h4>
+              <div className="lead-detail-items-wrap">
+                <table className="lead-detail-items-table">
+                  <thead>
+                    <tr>
+                      <th>Item Name</th>
+                      <th>Qty / Size</th>
+                      <th className="lead-detail-rate-col">Rate (INR)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lead.items.map((item, idx) => (
+                      <tr key={idx}>
+                        <td>{item.itemName || '-'}</td>
+                        <td>{item.quantityOrSize || '-'}</td>
+                        <td className="lead-detail-rate-col">
+                          {item.rate ? `₹${Number(item.rate).toLocaleString('en-IN')}` : '-'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="card">

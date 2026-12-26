@@ -7,13 +7,19 @@ import './MainLayout.css';
 
 export function MainLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const { unreadCount } = useNotifications();
 
   return (
     <div className="main-layout">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+      <Sidebar
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((c) => !c)}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
       <div className="main-workspace">
-        <Navbar unreadCount={unreadCount} />
+        <Navbar unreadCount={unreadCount} onMenuClick={() => setMobileOpen(true)} />
         <main className="main-content">
           <Outlet />
         </main>

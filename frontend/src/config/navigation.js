@@ -2,6 +2,7 @@ import { MODULES, PERMISSIONS } from './constants';
 
 export const NAVIGATION_ITEMS = [
   {
+    group: 'Overview',
     label: 'Dashboard',
     path: '/dashboard',
     icon: 'LayoutDashboard',
@@ -9,6 +10,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Sales & CRM',
     label: 'Leads',
     path: '/leads',
     icon: 'Users',
@@ -16,6 +18,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Sales & CRM',
     label: 'Lead Pipeline',
     path: '/leads/pipeline',
     icon: 'GitBranch',
@@ -23,6 +26,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Sales & CRM',
     label: 'Follow-Ups',
     path: '/follow-ups',
     icon: 'CalendarClock',
@@ -30,6 +34,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Sales & CRM',
     label: 'Customer Directory',
     path: '/customers',
     icon: 'Contact',
@@ -37,6 +42,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Operations',
     label: 'Orders',
     path: '/orders',
     icon: 'Package',
@@ -44,6 +50,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Operations',
     label: 'Vendors',
     path: '/vendors',
     icon: 'Factory',
@@ -51,6 +58,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Finance & Insights',
     label: 'Ledger',
     path: '/ledger',
     icon: 'BookOpen',
@@ -58,6 +66,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Finance & Insights',
     label: 'Reports',
     path: '/reports',
     icon: 'BarChart3',
@@ -65,6 +74,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Administration',
     label: 'Role & Access',
     path: '/admin/users',
     icon: 'ShieldCheck',
@@ -72,6 +82,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.VIEW,
   },
   {
+    group: 'Administration',
     label: 'Company Setting',
     path: '/admin/settings',
     icon: 'Settings',
@@ -79,6 +90,7 @@ export const NAVIGATION_ITEMS = [
     permission: PERMISSIONS.MANAGE,
   },
   {
+    group: 'Administration',
     label: 'Activity Log',
     path: '/admin/audit-logs',
     icon: 'History',

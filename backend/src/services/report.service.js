@@ -1,10 +1,12 @@
 const Lead = require('../models/Lead.model');
+const LeadActivityLog = require('../models/LeadActivityLog.model');
+const AuditLog = require('../models/AuditLog.model');
 const Customer = require('../models/Customer.model');
 const Order = require('../models/Order.model');
 const Transaction = require('../models/Transaction.model');
 const LedgerAccount = require('../models/LedgerAccount.model');
 const SystemConfig = require('../models/SystemConfig.model');
-const { buildExcelBuffer } = require('../utils/excelHandler');
+const { buildExcelBuffer, buildMultiSheetExcelBuffer } = require('../utils/excelHandler');
 const { buildPdfBuffer } = require('../utils/pdfGenerator');
 
 function buildDateRange(startDate, endDate) {
@@ -225,8 +227,454 @@ async function getLedgerPerformanceReport(filters = {}) {
   return { total: transactions.length, records: transactions };
 }
 
+function formatLocalDateKey(date) {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function resolveAuditEntityLabel(log) {
+  const details = log?.details || {};
+  return (
+    details.orderNumber ||
+    details.customerName ||
+    details.companyName ||
+    details.leadName ||
+    details.accountName ||
+    details.vendorName ||
+    details.email ||
+    details.name ||
+    (log.entityId ? String(log.entityId) : '-')
+  );
+}
+
+async function getDailyClosingSnapshotReport(filters = {}) {
+  const targetDate = filters.date ? new Date(filters.date) : new Date();
+  const dayStart = new Date(targetDate);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayEnd = new Date(targetDate);
+  dayEnd.setHours(23, 59, 59, 999);
+  const reportDateKey = formatLocalDateKey(dayStart);
+
+  const [
+    openLeads,
+    openOrders,
+    newLeadsTodayList,
+    ordersCreatedTodayList,
+    ordersCompletedTodayList,
+    leadLogsToday,
+    auditLogsToday,
+    ledgerAccounts,
+  ] = await Promise.all([
+    Lead.find({
+      isDeleted: false,
+      category: { $nin: ['Converted Lead', 'Lost Lead'] },
+      currentStage: { $not: /converted/i },
+    })
+      .sort({ currentStage: 1, stageEnteredAt: 1 })
+      .lean(),
+    Order.find({
+      isDeleted: false,
+      currentStatus: { $nin: ['Delivered', 'Cancelled'] },
+    })
+      .populate('assignedVendor', 'vendorName mobileNumber')
+      .sort({ currentStatus: 1, orderDate: -1 })
+      .lean(),
+    Lead.find({
+      isDeleted: false,
+      leadCreationDate: { $gte: dayStart, $lte: dayEnd },
+    })
+      .populate('createdBy', 'name email')
+      .sort({ leadCreationDate: -1 })
+      .lean(),
+    Order.find({
+      isDeleted: false,
+      orderDate: { $gte: dayStart, $lte: dayEnd },
+    })
+      .populate('assignedVendor', 'vendorName')
+      .populate('createdBy', 'name email')
+      .sort({ orderDate: -1 })
+      .lean(),
+    Order.find({
+      isDeleted: false,
+      currentStatus: { $in: ['Completed', 'Delivered'] },
+      updatedAt: { $gte: dayStart, $lte: dayEnd },
+    })
+      .populate('createdBy', 'name email')
+      .sort({ updatedAt: -1 })
+      .lean(),
+    LeadActivityLog.find({
+      createdAt: { $gte: dayStart, $lte: dayEnd },
+    })
+      .populate('lead', 'leadName companyName')
+      .populate('performedBy', 'name email')
+      .sort({ createdAt: -1 })
+      .lean(),
+    AuditLog.find({
+      createdAt: { $gte: dayStart, $lte: dayEnd },
+    })
+      .populate('actor', 'name email')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean(),
+    LedgerAccount.find({ isActive: true }).sort({ accountType: 1, accountName: 1 }).lean(),
+  ]);
+
+  const openPurchases = openOrders.filter((o) => Boolean(o.assignedVendor));
+  const receivableAccounts = ledgerAccounts.filter(
+    (a) => a.accountType === 'Customer' && Number(a.currentBalance || 0) > 0
+  );
+  const payableAccounts = ledgerAccounts.filter(
+    (a) => a.accountType === 'Vendor' && Number(a.currentBalance || 0) > 0
+  );
+  const nonZeroLedgerAccounts = ledgerAccounts.filter((a) => Number(a.currentBalance || 0) !== 0);
+
+  const totalReceivables = receivableAccounts.reduce(
+    (sum, a) => sum + Number(a.currentBalance || 0),
+    0
+  );
+  const totalPayables = payableAccounts.reduce(
+    (sum, a) => sum + Number(a.currentBalance || 0),
+    0
+  );
+
+  const stageChangeLogs = leadLogsToday.filter((l) => l.activityType === 'STAGE_CHANGED');
+
+  const summary = {
+    reportDate: reportDateKey,
+    openLeadsCount: openLeads.length,
+    newLeadsToday: newLeadsTodayList.length,
+    stageChangesToday: stageChangeLogs.length,
+    openOrdersCount: openOrders.length,
+    ordersCreatedToday: ordersCreatedTodayList.length,
+    ordersCompletedToday: ordersCompletedTodayList.length,
+    openPurchasesCount: openPurchases.length,
+    totalReceivables: Number(totalReceivables.toFixed(2)),
+    totalPayables: Number(totalPayables.toFixed(2)),
+  };
+
+  const todayRecords = [
+    ...newLeadsTodayList.map((l) => ({
+      recordType: 'New Lead',
+      timestamp: l.leadCreationDate || l.createdAt,
+      refOrStage: l.currentStage,
+      party: l.companyName || l.leadName || '-',
+      contact: l.contactPerson || l.leadName || '-',
+      mobile: l.mobileNumber || '-',
+      items: l.productName || l.requirementDetails || '-',
+      qty: l.quantity || '-',
+      amount: 0,
+      createdBy: l.createdBy?.name || l.createdBy?.email || '-',
+    })),
+    ...ordersCreatedTodayList.map((o) => ({
+      recordType: 'New Order',
+      timestamp: o.orderDate || o.createdAt,
+      refOrStage: `${o.orderNumber} (${o.currentStatus})`,
+      party: o.companyDetails || o.customerName || '-',
+      contact: o.customerName || '-',
+      mobile: o.contactInformation?.mobileNumber || '-',
+      items: o.productOrServiceDetails || '-',
+      qty: o.quantity ?? 0,
+      amount: o.pricingInformation?.totalAmount ?? 0,
+      createdBy: o.createdBy?.name || o.createdBy?.email || '-',
+    })),
+    ...ordersCompletedTodayList.map((o) => ({
+      recordType: `Order ${o.currentStatus}`,
+      timestamp: o.deliveredAt || o.updatedAt,
+      refOrStage: o.orderNumber,
+      party: o.companyDetails || o.customerName || '-',
+      contact: o.customerName || '-',
+      mobile: o.contactInformation?.mobileNumber || '-',
+      items: o.productOrServiceDetails || '-',
+      qty: o.quantity ?? 0,
+      amount: o.pricingInformation?.totalAmount ?? 0,
+      createdBy: o.createdBy?.name || o.createdBy?.email || '-',
+    })),
+  ].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+  const dailyActivity = [
+    ...leadLogsToday.map((log) => ({
+      timestamp: log.createdAt,
+      user: log.performedBy?.name || log.performedBy?.email || 'System',
+      module: 'leads',
+      action: log.activityType,
+      entity: log.lead?.companyName || log.lead?.leadName || '-',
+      details:
+        log.fromStage && log.toStage
+          ? `${log.fromStage} → ${log.toStage}${log.remarks ? ` (${log.remarks})` : ''}`
+          : log.remarks || '-',
+    })),
+    ...auditLogsToday.map((log) => ({
+      timestamp: log.createdAt,
+      user: log.actor?.name || log.actor?.email || 'System',
+      module: log.module,
+      action: log.action,
+      entity: resolveAuditEntityLabel(log),
+      details: log.details ? JSON.stringify(log.details) : '-',
+    })),
+  ].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+  const openLeadsByStageText =
+    Object.entries(
+      openLeads.reduce((acc, l) => {
+        acc[l.currentStage] = (acc[l.currentStage] || 0) + 1;
+        return acc;
+      }, {})
+    )
+      .map(([st, cnt]) => `${st}: ${cnt}`)
+      .join(' | ') || '-';
+
+  const newLeadsSummaryText =
+    newLeadsTodayList
+      .map((l) => `${l.companyName || l.leadName} (${l.currentStage})`)
+      .join(' | ') || '-';
+
+  const stageChangesSummaryText =
+    stageChangeLogs
+      .map(
+        (l) =>
+          `${l.lead?.companyName || l.lead?.leadName || '-'}: ${l.fromStage} → ${l.toStage}`
+      )
+      .join(' | ') || '-';
+
+  const openOrdersSummaryText =
+    openOrders
+      .map((o) => `${o.orderNumber} (${o.companyDetails || o.customerName})`)
+      .join(' | ') || '-';
+
+  const newOrdersSummaryText =
+    ordersCreatedTodayList
+      .map(
+        (o) =>
+          `${o.orderNumber} — ${o.companyDetails || o.customerName} (${o.productOrServiceDetails || '-'})`
+      )
+      .join(' | ') || '-';
+
+  const completedOrdersSummaryText =
+    ordersCompletedTodayList
+      .map((o) => `${o.orderNumber} — ${o.companyDetails || o.customerName}`)
+      .join(' | ') || '-';
+
+  const openPurchasesSummaryText =
+    openPurchases
+      .map(
+        (o) =>
+          `${o.orderNumber} — ${o.assignedVendor?.vendorName || '-'} (${o.vendorOrderStatus || 'Not Purchased'})`
+      )
+      .join(' | ') || '-';
+
+  const receivablesSummaryText =
+    receivableAccounts
+      .map((a) => `${a.companyName || a.accountName}: ₹${Number(a.currentBalance).toLocaleString('en-IN')}`)
+      .join(' | ') || '-';
+
+  const payablesSummaryText =
+    payableAccounts
+      .map((a) => `${a.companyName || a.accountName}: ₹${Number(a.currentBalance).toLocaleString('en-IN')}`)
+      .join(' | ') || '-';
+
+  if (filters.format === 'excel') {
+    const now = new Date();
+    return buildMultiSheetExcelBuffer([
+      {
+        sheetName: 'Daily Summary',
+        columns: [
+          { header: 'Metric', key: 'metric', width: 32 },
+          { header: 'Value', key: 'value', width: 18 },
+          { header: 'Details / Parties / Reference', key: 'details', width: 70 },
+        ],
+        rows: [
+          { metric: 'Report Date', value: summary.reportDate, details: 'Closing snapshot (local date)' },
+          {
+            metric: 'Open Leads (Pending by Stage)',
+            value: summary.openLeadsCount,
+            details: openLeadsByStageText,
+          },
+          { metric: 'New Leads Today', value: summary.newLeadsToday, details: newLeadsSummaryText },
+          {
+            metric: 'Lead Stage Changes Today',
+            value: summary.stageChangesToday,
+            details: stageChangesSummaryText,
+          },
+          {
+            metric: 'Open Orders (Active)',
+            value: summary.openOrdersCount,
+            details: openOrdersSummaryText,
+          },
+          {
+            metric: 'New Orders Created Today',
+            value: summary.ordersCreatedToday,
+            details: newOrdersSummaryText,
+          },
+          {
+            metric: 'Orders Completed / Delivered Today',
+            value: summary.ordersCompletedToday,
+            details: completedOrdersSummaryText,
+          },
+          {
+            metric: 'Open Vendor Purchases',
+            value: summary.openPurchasesCount,
+            details: openPurchasesSummaryText,
+          },
+          {
+            metric: 'Total Receivables (INR)',
+            value: summary.totalReceivables,
+            details: receivablesSummaryText,
+          },
+          {
+            metric: 'Total Payables (INR)',
+            value: summary.totalPayables,
+            details: payablesSummaryText,
+          },
+        ],
+      },
+      {
+        sheetName: 'Today Leads & Orders',
+        columns: [
+          { header: 'Record Type', key: 'recordType', width: 18 },
+          { header: 'Time', key: 'time', width: 20 },
+          { header: 'Order # / Stage', key: 'refOrStage', width: 24 },
+          { header: 'Company / Party', key: 'party', width: 26 },
+          { header: 'Contact Person', key: 'contact', width: 20 },
+          { header: 'Mobile', key: 'mobile', width: 16 },
+          { header: 'Items / Product', key: 'items', width: 32 },
+          { header: 'Qty / Size', key: 'qty', width: 14 },
+          { header: 'Amount (INR)', key: 'amount', width: 14 },
+          { header: 'Created By', key: 'createdBy', width: 20 },
+        ],
+        rows: todayRecords.map((r) => ({
+          recordType: r.recordType,
+          time: new Date(r.timestamp).toLocaleString('en-IN'),
+          refOrStage: r.refOrStage,
+          party: r.party,
+          contact: r.contact,
+          mobile: r.mobile,
+          items: r.items,
+          qty: r.qty,
+          amount: r.amount,
+          createdBy: r.createdBy,
+        })),
+      },
+      {
+        sheetName: 'Daily Activity (All Users)',
+        columns: [
+          { header: 'Time', key: 'time', width: 22 },
+          { header: 'User', key: 'user', width: 22 },
+          { header: 'Module', key: 'module', width: 14 },
+          { header: 'Action', key: 'action', width: 22 },
+          { header: 'Party / Entity', key: 'entity', width: 26 },
+          { header: 'Details', key: 'details', width: 45 },
+        ],
+        rows: dailyActivity.map((a) => ({
+          time: new Date(a.timestamp).toLocaleString('en-IN'),
+          user: a.user,
+          module: a.module,
+          action: a.action,
+          entity: a.entity,
+          details: a.details,
+        })),
+      },
+      {
+        sheetName: 'Open Leads by Stage',
+        columns: [
+          { header: 'Stage', key: 'stage', width: 24 },
+          { header: 'Company / Party', key: 'company', width: 26 },
+          { header: 'Contact Person', key: 'contact', width: 20 },
+          { header: 'Mobile', key: 'mobile', width: 16 },
+          { header: 'Items / Product', key: 'product', width: 30 },
+          { header: 'Qty / Size', key: 'qty', width: 18 },
+          { header: 'Category', key: 'category', width: 16 },
+          { header: 'Follow-Up Date', key: 'followUp', width: 16 },
+          { header: 'Days Pending', key: 'daysPending', width: 14 },
+        ],
+        rows: openLeads.map((l) => ({
+          stage: l.currentStage,
+          company: l.companyName || l.leadName || '-',
+          contact: l.contactPerson || l.leadName || '-',
+          mobile: l.mobileNumber || '-',
+          product: l.productName || l.requirementDetails || '-',
+          qty: l.quantity || '-',
+          category: l.category || '-',
+          followUp: l.followUpDate ? new Date(l.followUpDate).toISOString().split('T')[0] : '-',
+          daysPending: Math.max(
+            0,
+            Math.floor((now - new Date(l.stageEnteredAt || l.leadCreationDate)) / 86400000)
+          ),
+        })),
+      },
+      {
+        sheetName: 'Open Orders & Purchases',
+        columns: [
+          { header: 'Order Status', key: 'status', width: 18 },
+          { header: 'Order #', key: 'orderNumber', width: 18 },
+          { header: 'Company / Customer', key: 'customer', width: 26 },
+          { header: 'Mobile', key: 'mobile', width: 16 },
+          { header: 'Items / Product', key: 'product', width: 32 },
+          { header: 'Qty', key: 'qty', width: 10 },
+          { header: 'Total (INR)', key: 'total', width: 14 },
+          { header: 'Assigned Vendor', key: 'vendor', width: 22 },
+          { header: 'Vendor Status', key: 'vendorStatus', width: 18 },
+          { header: 'Expected Delivery', key: 'expected', width: 16 },
+        ],
+        rows: openOrders.map((o) => ({
+          status: o.currentStatus,
+          orderNumber: o.orderNumber,
+          customer: o.companyDetails || o.customerName || '-',
+          mobile: o.contactInformation?.mobileNumber || '-',
+          product: o.productOrServiceDetails || '-',
+          qty: o.quantity ?? 0,
+          total: o.pricingInformation?.totalAmount ?? 0,
+          vendor: o.assignedVendor?.vendorName || '-',
+          vendorStatus: o.vendorOrderStatus || '-',
+          expected: o.expectedDeliveryDate
+            ? new Date(o.expectedDeliveryDate).toISOString().split('T')[0]
+            : '-',
+        })),
+      },
+      {
+        sheetName: 'Receivables & Payables',
+        columns: [
+          { header: 'Account Type', key: 'accountType', width: 16 },
+          { header: 'Party / Company', key: 'party', width: 28 },
+          { header: 'Mobile', key: 'mobile', width: 16 },
+          { header: 'Total Debit (INR)', key: 'totalDebit', width: 16 },
+          { header: 'Total Credit (INR)', key: 'totalCredit', width: 16 },
+          { header: 'Current Balance (INR)', key: 'currentBalance', width: 20 },
+          { header: 'Status', key: 'status', width: 16 },
+        ],
+        rows: nonZeroLedgerAccounts.map((a) => {
+          const bal = Number(a.currentBalance || 0);
+          let status = 'Settled';
+          if (bal > 0) status = a.accountType === 'Customer' ? 'Receivable' : 'Payable';
+          else if (bal < 0) status = a.accountType === 'Customer' ? 'Advance' : 'Advance Paid';
+          return {
+            accountType: a.accountType,
+            party: a.companyName || a.accountName,
+            mobile: a.mobileNumber || '-',
+            totalDebit: a.totalDebit ?? 0,
+            totalCredit: a.totalCredit ?? 0,
+            currentBalance: bal,
+            status,
+          };
+        }),
+      },
+    ]);
+  }
+
+  return {
+    summary,
+    todayRecords,
+    dailyActivity,
+    openLeads,
+    openOrders,
+    ledgerBalances: nonZeroLedgerAccounts,
+  };
+}
+
 module.exports = {
   getLeadPerformanceReport,
   getOrderPerformanceReport,
   getLedgerPerformanceReport,
+  getDailyClosingSnapshotReport,
 };

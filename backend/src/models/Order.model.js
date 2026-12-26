@@ -12,8 +12,8 @@ const orderSchema = new mongoose.Schema(
     },
     customerName: {
       type: String,
-      required: true,
       trim: true,
+      default: '',
       index: true,
     },
     companyDetails: {
@@ -24,8 +24,8 @@ const orderSchema = new mongoose.Schema(
     contactInformation: {
       mobileNumber: {
         type: String,
-        required: true,
         trim: true,
+        default: '',
       },
       email: {
         type: String,
@@ -46,14 +46,24 @@ const orderSchema = new mongoose.Schema(
     },
     productOrServiceDetails: {
       type: String,
-      required: true,
       trim: true,
+      default: '',
     },
     quantity: {
       type: Number,
-      required: true,
+      default: 0,
       min: 0,
     },
+    items: [
+      {
+        serialNumber: { type: Number, default: 1 },
+        itemName: { type: String, trim: true, default: '' },
+        quantity: { type: Number, default: 0, min: 0 },
+        uom: { type: String, trim: true, default: 'Nos' },
+        rate: { type: Number, default: 0, min: 0 },
+        stage: { type: String, trim: true, default: 'Pending' },
+      },
+    ],
     purchaseQuantity: {
       type: Number,
       default: 0,

@@ -38,12 +38,22 @@ const ICON_MAP = {
   History,
 };
 
-export function Sidebar({ collapsed, onToggle }) {
+export function Sidebar({ collapsed, onToggle, mobileOpen = false, onCloseMobile }) {
   const { can } = useAuth();
   const { config } = useConfig();
   const location = useLocation();
 
   const visibleItems = NAVIGATION_ITEMS.filter((item) => can(item.module, item.permission));
+  const groupedSections = visibleItems.reduce((acc, item) => {
+    const groupName = item.group || 'General';
+    const last = acc[acc.length - 1];
+    if (last && last.group === groupName) {
+      last.items.push(item);
+    } else {
+      acc.push({ group: groupName, items: [item] });
+    }
+    return acc;
+  }, []);
 
   function checkActive(itemPath, isActive) {
     if (
@@ -69,7 +79,19 @@ export function Sidebar({ collapsed, onToggle }) {
   }
 
   return (
-    <aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''}`}>
+    <>
+      {mobileOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${
+          mobileOpen ? 'sidebar-mobile-open' : ''
+        }`}
+      >
       <div className="sidebar-brand">
         <div className="sidebar-logo-wrap">
           <img src={arihantLogo} alt="Arihant Logo" className="sidebar-logo-img" />
@@ -90,24 +112,35 @@ export function Sidebar({ collapsed, onToggle }) {
       </div>
 
       <nav className="sidebar-nav">
-        {visibleItems.map((item) => {
-          const Icon = ICON_MAP[item.icon] || LayoutDashboard;
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/leads'}
-              className={({ isActive }) =>
-                `sidebar-link ${checkActive(item.path, isActive) ? 'sidebar-link-active' : ''}`
-              }
-              title={collapsed ? item.label : undefined}
-            >
-              <Icon size={18} className="sidebar-link-icon" />
-              {!collapsed && <span>{item.label}</span>}
-            </NavLink>
-          );
-        })}
+        {groupedSections.map((section, idx) => (
+          <div key={section.group} className="sidebar-group">
+            {!collapsed ? (
+              <div className="sidebar-group-label">{section.group}</div>
+            ) : (
+              idx > 0 && <div className="sidebar-group-divider" />
+            )}
+            {section.items.map((item) => {
+              const Icon = ICON_MAP[item.icon] || LayoutDashboard;
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.path === '/leads'}
+                  onClick={() => onCloseMobile?.()}
+                  className={({ isActive }) =>
+                    `sidebar-link ${checkActive(item.path, isActive) ? 'sidebar-link-active' : ''}`
+                  }
+                  title={collapsed ? item.label : undefined}
+                >
+                  <Icon size={18} className="sidebar-link-icon" />
+                  {!collapsed && <span>{item.label}</span>}
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
       </nav>
     </aside>
+    </>
   );
 }

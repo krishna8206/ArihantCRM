@@ -55,3 +55,15 @@
   align-items: center;
   gap: 6px;
 }
+
+@media (max-width: 640px) {
+  .vendors-segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .vendors-segmented button {
+    justify-content: center;
+  }
+}

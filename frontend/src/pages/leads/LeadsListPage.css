@@ -37,3 +37,18 @@
   color: var(--color-primary);
   white-space: nowrap;
 }
+
+@media (max-width: 640px) {
+  .lead-header-actions {
+    width: 100%;
+  }
+
+  .lead-header-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .lead-bulk-bar {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+}

@@ -1,17 +1,27 @@
 const Joi = require('joi');
 
+const orderItemSchema = Joi.object({
+  serialNumber: Joi.number().integer().min(1).optional(),
+  itemName: Joi.string().trim().max(250).allow('').default(''),
+  quantity: Joi.number().min(0).default(0),
+  uom: Joi.string().trim().max(40).allow('').default('Nos'),
+  rate: Joi.number().min(0).default(0),
+  stage: Joi.string().trim().max(60).allow('').default('Pending'),
+});
+
 const createOrderSchema = Joi.object({
   orderNumber: Joi.string().trim().max(60).optional(),
-  customerName: Joi.string().trim().min(2).max(150).required(),
-  companyDetails: Joi.string().trim().max(250).allow(''),
+  customerName: Joi.string().trim().max(150).allow('').optional(),
+  companyDetails: Joi.string().trim().max(250).allow('').optional(),
   contactInformation: Joi.object({
-    mobileNumber: Joi.string().trim().min(7).max(20).required(),
+    mobileNumber: Joi.string().trim().max(20).allow('').optional(),
     email: Joi.string().email().allow(''),
     address: Joi.string().trim().max(400).allow(''),
-  }).required(),
+  }).optional(),
   orderDate: Joi.date().optional(),
-  productOrServiceDetails: Joi.string().trim().min(2).max(500).required(),
-  quantity: Joi.number().min(0).required(),
+  productOrServiceDetails: Joi.string().trim().max(500).allow('').optional(),
+  quantity: Joi.number().min(0).optional(),
+  items: Joi.array().items(orderItemSchema).optional(),
   purchaseQuantity: Joi.number().min(0).optional(),
   stockQuantity: Joi.number().min(0).optional(),
   pricingInformation: Joi.object({
@@ -27,18 +37,26 @@ const createOrderSchema = Joi.object({
   currentStatus: Joi.string().trim().optional(),
   internalRemarks: Joi.string().trim().max(2000).allow(''),
   linkedLead: Joi.string().hex().length(24).allow(null).optional(),
+}).custom((value, helpers) => {
+  const hasCustomer = Boolean(value.customerName && value.customerName.trim());
+  const hasCompany = Boolean(value.companyDetails && value.companyDetails.trim());
+  if (!hasCustomer && !hasCompany) {
+    return helpers.message('Either Company Name or Contact / Person Name is required.');
+  }
+  return value;
 });
 
 const updateOrderSchema = Joi.object({
-  customerName: Joi.string().trim().min(2).max(150),
+  customerName: Joi.string().trim().max(150).allow(''),
   companyDetails: Joi.string().trim().max(250).allow(''),
   contactInformation: Joi.object({
-    mobileNumber: Joi.string().trim().min(7).max(20),
+    mobileNumber: Joi.string().trim().max(20).allow(''),
     email: Joi.string().email().allow(''),
     address: Joi.string().trim().max(400).allow(''),
   }),
-  productOrServiceDetails: Joi.string().trim().min(2).max(500),
+  productOrServiceDetails: Joi.string().trim().max(500).allow(''),
   quantity: Joi.number().min(0),
+  items: Joi.array().items(orderItemSchema),
   purchaseQuantity: Joi.number().min(0),
   stockQuantity: Joi.number().min(0),
   pricingInformation: Joi.object({

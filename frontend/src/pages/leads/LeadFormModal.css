@@ -4,6 +4,80 @@
   gap: 14px;
 }
 
+.lead-stage-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: rgba(239, 246, 255, 0.85);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.lead-stage-banner strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.lead-items-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(248, 250, 252, 0.82);
+  border: 1px solid var(--color-border);
+}
+
+.lead-items-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lead-items-table-wrap {
+  overflow-x: auto;
+}
+
+.lead-items-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lead-items-table th,
+.lead-items-table td {
+  padding: 6px;
+  text-align: left;
+}
+
+.lead-items-table th {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+
+.lead-items-table td:nth-child(1) {
+  min-width: 180px;
+}
+
+.lead-items-table td:nth-child(2) {
+  min-width: 140px;
+}
+
+.lead-items-table td:nth-child(3) {
+  width: 120px;
+}
+
+.lead-items-table td:nth-child(4) {
+  width: 44px;
+  text-align: right;
+}
+
 .lead-prospect-check {
   display: inline-flex;
   align-items: center;
@@ -11,4 +85,15 @@
   font-size: 13px;
   color: var(--color-text-secondary);
   cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .lead-stage-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lead-items-header {
+    flex-wrap: wrap;
+  }
 }

@@ -227,6 +227,21 @@ async function updateSystemConfig(payload, actorId) {
     };
   }
 
+  if (nextPayload.dailyReportSettings) {
+    const existingDaily = config.dailyReportSettings || {};
+    const incomingDaily = nextPayload.dailyReportSettings;
+    nextPayload.dailyReportSettings = {
+      enabled:
+        incomingDaily.enabled !== undefined
+          ? Boolean(incomingDaily.enabled)
+          : Boolean(existingDaily.enabled),
+      recipients: Array.isArray(incomingDaily.recipients)
+        ? incomingDaily.recipients
+        : existingDaily.recipients || [],
+      lastSentAt: existingDaily.lastSentAt || null,
+    };
+  }
+
   Object.assign(config, nextPayload, { updatedBy: actorId });
   await config.save();
 
@@ -278,6 +293,24 @@ async function triggerIndiaMartSync(actorId) {
     module: MODULES.ADMIN,
     action: 'INDIAMART_SYNC_TRIGGERED',
     details: { fetched: result.fetched, imported: result.imported, skipped: result.skipped },
+  });
+
+  return result;
+}
+
+async function triggerDailyReportNow(actorId) {
+  const { runDailyClosingReport } = require('../jobs/dailyClosingReport.job');
+  const result = await runDailyClosingReport({ force: true });
+
+  await AuditLog.create({
+    actor: actorId,
+    module: MODULES.ADMIN,
+    action: 'DAILY_CLOSING_REPORT_EMAILED',
+    details: {
+      sentCount: result.sentCount || 0,
+      recipients: result.recipients || [],
+      reportDate: result.reportDate,
+    },
   });
 
   return result;
@@ -341,5 +374,6 @@ module.exports = {
   updateSystemConfig,
   sendTestEmail,
   triggerIndiaMartSync,
+  triggerDailyReportNow,
   listAuditLogs,
 };

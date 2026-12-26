@@ -68,6 +68,10 @@ const updateSystemConfigSchema = Joi.object({
     endpointUrl: Joi.string().trim().max(300).allow(''),
     apiKey: Joi.string().max(300).allow(''),
   }),
+  dailyReportSettings: Joi.object({
+    enabled: Joi.boolean(),
+    recipients: Joi.array().items(Joi.string().trim().email()).default([]),
+  }),
 }).min(1);
 
 const testEmailSchema = Joi.object({

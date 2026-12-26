@@ -35,3 +35,17 @@
   color: #ffffff;
   box-shadow: 0 6px 14px -4px rgba(37, 99, 235, 0.4);
 }
+
+@media (max-width: 640px) {
+  .admin-tabs {
+    border-radius: 14px;
+    gap: 6px;
+  }
+
+  .admin-tab-link {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}

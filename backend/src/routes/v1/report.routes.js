@@ -28,5 +28,11 @@ router.get(
   validate(reportFilterSchema, 'query'),
   reportController.getLedgerReport
 );
+router.get(
+  '/daily-snapshot',
+  authorize(MODULES.REPORTS, PERMISSIONS.VIEW),
+  validate(reportFilterSchema, 'query'),
+  reportController.getDailySnapshotReport
+);
 
 module.exports = router;

@@ -78,7 +78,13 @@ async function resolveMailSettings() {
   return { isConfigured: false, company: cfg };
 }
 
-async function sendEmailMessage({ to, subject, messageBody, throwOnUnconfigured = false }) {
+async function sendEmailMessage({
+  to,
+  subject,
+  messageBody,
+  attachments = [],
+  throwOnUnconfigured = false,
+}) {
   const settings = await resolveMailSettings();
   if (!settings.isConfigured) {
     const reason = 'SMTP credentials are not configured in Company Settings.';
@@ -122,6 +128,7 @@ async function sendEmailMessage({ to, subject, messageBody, throwOnUnconfigured 
     subject: mailSubject,
     text: messageBody,
     html,
+    attachments: Array.isArray(attachments) && attachments.length > 0 ? attachments : undefined,
   });
 
   return {

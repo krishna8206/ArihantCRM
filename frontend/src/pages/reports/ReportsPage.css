@@ -44,3 +44,25 @@
   color: #ffffff;
   box-shadow: 0 6px 14px -4px rgba(37, 99, 235, 0.4);
 }
+
+@media (max-width: 640px) {
+  .reports-export-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .reports-export-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .reports-tabs {
+    border-radius: 14px;
+    gap: 6px;
+  }
+
+  .reports-tab-btn {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}

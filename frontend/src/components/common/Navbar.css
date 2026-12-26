@@ -177,3 +177,85 @@
   font-size: 11px;
   color: var(--color-text-muted);
 }
+
+.navbar-menu-btn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--color-text-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.navbar-menu-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+@media (max-width: 1024px) {
+  .navbar-menu-btn {
+    display: inline-flex;
+  }
+
+  .navbar {
+    padding: 0 14px;
+    height: 56px;
+  }
+
+  .navbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .navbar-company {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar {
+    padding: 0 10px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .navbar-company {
+    font-size: 13px;
+    max-width: 135px;
+  }
+
+  .navbar-right {
+    gap: 6px;
+  }
+
+  .navbar-user {
+    padding: 4px 6px;
+  }
+
+  .navbar-user-info {
+    display: none;
+  }
+
+  .navbar-logout-text {
+    display: none;
+  }
+
+  .navbar-logout-btn {
+    padding: 6px 8px;
+  }
+
+  .notif-popover {
+    width: calc(100vw - 16px) !important;
+    right: 8px !important;
+    left: 8px !important;
+    max-width: 380px;
+  }
+}

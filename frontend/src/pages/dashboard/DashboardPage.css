@@ -176,3 +176,36 @@ button.dash-recent-item:hover {
   font-weight: 700;
   font-size: 12px;
 }
+
+@media (max-width: 768px) {
+  .dash-charts-grid,
+  .dash-recent-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-module-nav-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .dash-segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dash-segmented button {
+    justify-content: center;
+    padding: 8px 10px;
+  }
+
+  .dash-module-nav-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-recent-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -63,3 +63,25 @@
   font-weight: 600;
   color: var(--color-primary);
 }
+
+@media (max-width: 640px) {
+  .ledger-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ledger-tabs {
+    border-radius: 14px;
+    gap: 6px;
+  }
+
+  .ledger-tab-btn {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .ledger-bulk-bar {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+}

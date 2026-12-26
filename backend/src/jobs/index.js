@@ -6,6 +6,7 @@ const { runStalledLeadCheck } = require('./stalledLead.job');
 const { runOrderDelayCheck } = require('./orderDelay.job');
 const { runLedgerReminderCheck } = require('./ledgerReminder.job');
 const { runIndiaMartSync } = require('./indiamartSync.job');
+const { runDailyClosingReport } = require('./dailyClosingReport.job');
 
 const tasks = [];
 
@@ -36,6 +37,19 @@ function startCronJobs() {
     cron.schedule('0 9 * * *', () => {
       runLedgerReminderCheck().catch((err) => logger.error('Ledger reminder cron failed', err));
     })
+  );
+
+  // Daily at 09:00 PM IST: daily closing Excel snapshot email
+  tasks.push(
+    cron.schedule(
+      '0 21 * * *',
+      () => {
+        runDailyClosingReport().catch((err) =>
+          logger.error('Daily 9 PM closing report cron failed', err)
+        );
+      },
+      { timezone: 'Asia/Kolkata' }
+    )
   );
 
   logger.info(`Started ${tasks.length} scheduled reminder cron jobs`);

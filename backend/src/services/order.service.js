@@ -19,30 +19,71 @@ async function generateOrderNumber() {
   return `${prefix}-${String(count + 1).padStart(4, '0')}`;
 }
 
+function normalizeOrderItemsAndTotals(payload = {}) {
+  const next = { ...payload };
+  if (Array.isArray(next.items)) {
+    const cleaned = next.items
+      .map((item, idx) => ({
+        serialNumber: idx + 1,
+        itemName: String(item.itemName || '').trim(),
+        quantity: Number(item.quantity || 0) || 0,
+        uom: String(item.uom || 'Nos').trim() || 'Nos',
+        rate: Number(item.rate || 0) || 0,
+        stage: String(item.stage || 'Pending').trim() || 'Pending',
+      }))
+      .filter((item) => item.itemName);
+
+    next.items = cleaned;
+    if (cleaned.length > 0) {
+      next.productOrServiceDetails = cleaned.map((i) => i.itemName).join(', ');
+      next.quantity = cleaned.reduce((sum, i) => sum + i.quantity, 0);
+      const totalAmount = cleaned.reduce((sum, i) => sum + i.quantity * i.rate, 0);
+      next.pricingInformation = {
+        ...(next.pricingInformation || {}),
+        unitPrice: Number(cleaned[0].rate || 0),
+        totalAmount: Number(totalAmount.toFixed(2)),
+        currency: next.pricingInformation?.currency || 'INR',
+      };
+    }
+  }
+  return next;
+}
+
 async function createOrder(payload, actorId) {
   const config = await getConfig();
-  const currentStatus = payload.currentStatus || config.orderStatuses[0];
+  const normalized = normalizeOrderItemsAndTotals(payload);
+  const resolvedCustomerName =
+    String(normalized.customerName || '').trim() ||
+    String(normalized.companyDetails || '').trim() ||
+    'Unnamed Customer';
+  const currentStatus = normalized.currentStatus || config.orderStatuses[0];
   if (!config.orderStatuses.includes(currentStatus)) {
     throw new ApiError(400, `Invalid order status '${currentStatus}'.`);
   }
 
-  if (payload.assignedVendor) {
-    const vendor = await Vendor.findById(payload.assignedVendor);
+  if (normalized.assignedVendor) {
+    const vendor = await Vendor.findById(normalized.assignedVendor);
     if (!vendor) throw new ApiError(404, 'Assigned vendor not found.');
   }
 
-  const orderNumber = payload.orderNumber || (await generateOrderNumber());
-  const pricing = payload.pricingInformation || {};
-  if (!pricing.totalAmount && pricing.unitPrice && payload.quantity) {
-    pricing.totalAmount = Number((pricing.unitPrice * payload.quantity).toFixed(2));
+  const orderNumber = normalized.orderNumber || (await generateOrderNumber());
+  const pricing = normalized.pricingInformation || {};
+  if (!pricing.totalAmount && pricing.unitPrice && normalized.quantity) {
+    pricing.totalAmount = Number((pricing.unitPrice * normalized.quantity).toFixed(2));
   }
 
   return Order.create({
-    ...payload,
+    ...normalized,
+    customerName: resolvedCustomerName,
+    contactInformation: {
+      mobileNumber: normalized.contactInformation?.mobileNumber || '',
+      email: normalized.contactInformation?.email || '',
+      address: normalized.contactInformation?.address || '',
+    },
     orderNumber,
     currentStatus,
     vendorOrderStatus:
-      payload.vendorOrderStatus || (payload.assignedVendor ? 'Not Purchased' : ''),
+      normalized.vendorOrderStatus || (normalized.assignedVendor ? 'Not Purchased' : ''),
     pricingInformation: pricing,
     createdBy: actorId,
   });
@@ -115,8 +156,12 @@ async function updateOrder(orderId, payload) {
     if (!vendor) throw new ApiError(404, 'Assigned vendor not found.');
   }
 
-  Object.assign(order, payload);
-  if (payload.currentStatus === 'Delivered' && !order.deliveredAt) {
+  const normalized = normalizeOrderItemsAndTotals(payload);
+  Object.assign(order, normalized);
+  if (!String(order.customerName || '').trim() && String(order.companyDetails || '').trim()) {
+    order.customerName = order.companyDetails.trim();
+  }
+  if (normalized.currentStatus === 'Delivered' && !order.deliveredAt) {
     order.deliveredAt = new Date();
   }
   await order.save();
@@ -283,6 +328,7 @@ async function exportOrdersExcel(query) {
 }
 
 module.exports = {
+  generateOrderNumber,
   createOrder,
   listOrders,
   getOrderById,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, KeyRound, LogOut, UserCircle } from 'lucide-react';
+import { Bell, CheckCheck, KeyRound, LogOut, Menu, UserCircle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useConfig } from '../../hooks/useConfig';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -16,7 +16,7 @@ import { ChangePasswordModal } from './ChangePasswordModal';
 import { formatDateTime } from '../../utils/formatters';
 import './Navbar.css';
 
-export function Navbar({ unreadCount = 0 }) {
+export function Navbar({ unreadCount = 0, onMenuClick }) {
   const { user, logout, can } = useAuth();
   const { config } = useConfig();
   const { refreshUnreadCount } = useNotifications();
@@ -112,6 +112,14 @@ export function Navbar({ unreadCount = 0 }) {
   return (
     <header className="navbar">
       <div className="navbar-left">
+        <button
+          type="button"
+          className="navbar-menu-btn"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+        >
+          <Menu size={19} />
+        </button>
         <span className="navbar-company">{config.companyName}</span>
       </div>
 
@@ -146,8 +154,8 @@ export function Navbar({ unreadCount = 0 }) {
           <KeyRound size={17} />
         </button>
 
-        <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
-          <LogOut size={14} /> Logout
+        <button type="button" className="btn btn-secondary btn-sm navbar-logout-btn" onClick={handleLogout}>
+          <LogOut size={14} /> <span className="navbar-logout-text">Logout</span>
         </button>
       </div>
 

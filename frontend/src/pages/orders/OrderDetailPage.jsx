@@ -224,6 +224,49 @@ export function OrderDetailPage() {
         </div>
       </div>
 
+      {Array.isArray(order.items) && order.items.length > 0 && (
+        <div className="card order-detail-items-card">
+          <h3 className="order-section-heading">Order Line Items ({order.items.length})</h3>
+          <div className="order-detail-items-wrap">
+            <table className="order-detail-items-table">
+              <thead>
+                <tr>
+                  <th>Sr.</th>
+                  <th>Item Name</th>
+                  <th>Qty</th>
+                  <th>UOM</th>
+                  <th className="order-detail-rate-col">Rate (INR)</th>
+                  <th>Stage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {order.items.map((item, idx) => (
+                  <tr key={idx}>
+                    <td>{item.serialNumber || idx + 1}</td>
+                    <td><strong>{item.itemName || '-'}</strong></td>
+                    <td>{item.quantity ?? 0}</td>
+                    <td>{item.uom || 'Nos'}</td>
+                    <td className="order-detail-rate-col">{formatCurrency(item.rate || 0)}</td>
+                    <td>
+                      <StatusBadge
+                        label={item.stage || 'Pending'}
+                        variant={
+                          item.stage === 'In Stock' || item.stage === 'Completed'
+                            ? 'badge-converted'
+                            : String(item.stage || '').includes('Vendor')
+                              ? 'badge-warm'
+                              : 'badge-new'
+                        }
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       <CommunicationTimeline
         entityType="Order"
         entityId={order._id}

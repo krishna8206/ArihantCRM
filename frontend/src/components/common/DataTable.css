@@ -81,3 +81,27 @@
   display: flex;
   gap: 8px;
 }
+
+@media (max-width: 768px) {
+  .data-table th,
+  .data-table td {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .data-table-pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .pagination-left {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .pagination-actions {
+    justify-content: flex-end;
+  }
+}

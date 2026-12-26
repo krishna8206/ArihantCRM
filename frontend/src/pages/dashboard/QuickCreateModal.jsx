@@ -1,8 +1,15 @@
-import { Clock, FileText, Package, ShoppingCart } from 'lucide-react';
+import { Clock, FileText, Package, ShoppingCart, Users } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import './QuickCreateModal.css';
 
 const QUICK_OPTIONS = [
+  {
+    key: 'lead',
+    title: 'New Lead',
+    subtitle: 'Capture a new enquiry or prospect directly',
+    icon: Users,
+    tone: 'info',
+  },
   {
     key: 'order',
     title: 'New Order',

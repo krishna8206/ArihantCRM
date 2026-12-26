@@ -67,3 +67,9 @@
   color: var(--color-text-muted);
   line-height: 1.35;
 }
+
+@media (max-width: 640px) {
+  .quick-create-grid {
+    grid-template-columns: 1fr;
+  }
+}

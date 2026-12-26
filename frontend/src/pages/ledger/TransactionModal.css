@@ -29,3 +29,9 @@
   color: #ffffff;
   box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.4);
 }
+
+@media (max-width: 640px) {
+  .tx-type-toggle {
+    grid-template-columns: 1fr;
+  }
+}

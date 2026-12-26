@@ -21,8 +21,8 @@ const customerSchema = new mongoose.Schema(
     },
     mobileNumber: {
       type: String,
-      required: true,
       trim: true,
+      default: '',
       index: true,
     },
     email: {

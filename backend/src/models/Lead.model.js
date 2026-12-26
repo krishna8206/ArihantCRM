@@ -5,8 +5,8 @@ const leadSchema = new mongoose.Schema(
   {
     leadName: {
       type: String,
-      required: true,
       trim: true,
+      default: '',
       index: true,
     },
     companyName: {
@@ -22,8 +22,8 @@ const leadSchema = new mongoose.Schema(
     },
     mobileNumber: {
       type: String,
-      required: true,
       trim: true,
+      default: '',
       index: true,
     },
     email: {
@@ -53,6 +53,13 @@ const leadSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    items: [
+      {
+        itemName: { type: String, trim: true, default: '' },
+        quantityOrSize: { type: String, trim: true, default: '' },
+        rate: { type: Number, default: 0, min: 0 },
+      },
+    ],
     isProspect: {
       type: Boolean,
       default: false,

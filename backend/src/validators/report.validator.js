@@ -1,6 +1,7 @@
 const Joi = require('joi');
 
 const reportFilterSchema = Joi.object({
+  date: Joi.date().optional(),
   startDate: Joi.date().optional(),
   endDate: Joi.date().optional(),
   leadCategory: Joi.string().trim().optional(),

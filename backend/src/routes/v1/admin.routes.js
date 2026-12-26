@@ -66,6 +66,11 @@ router.post(
   authorize(MODULES.ADMIN, PERMISSIONS.MANAGE),
   adminController.syncIndiaMart
 );
+router.post(
+  '/daily-report/send-now',
+  authorize(MODULES.ADMIN, PERMISSIONS.MANAGE),
+  adminController.sendDailyReportNow
+);
 
 // Audit Trail
 router.get('/audit-logs', authorize(MODULES.ADMIN, PERMISSIONS.MANAGE), adminController.listAuditLogs);

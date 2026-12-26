@@ -80,3 +80,23 @@
   align-items: flex-end;
   gap: 4px;
 }
+
+@media (max-width: 640px) {
+  .customer-detail-header-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .customer-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-order-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .customer-order-right {
+    align-items: flex-start;
+  }
+}

@@ -22,8 +22,9 @@ export function ReportsPage() {
   const orderStatuses = config.orderStatuses;
   const canExport = can(MODULES.REPORTS, PERMISSIONS.EXPORT);
 
-  const [reportType, setReportType] = useState('leads'); // leads | orders | ledger
+  const [reportType, setReportType] = useState('leads'); // leads | orders | ledger | daily-snapshot
   const [records, setRecords] = useState([]);
+  const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -93,7 +94,13 @@ export function ReportsPage() {
     setError('');
     try {
       const data = await fetchReport(reportType, buildParams('json'));
-      setRecords(data?.records || []);
+      if (reportType === 'daily-snapshot') {
+        setSnapshot(data || null);
+        setRecords([]);
+      } else {
+        setSnapshot(null);
+        setRecords(data?.records || []);
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to generate report.');
     } finally {
@@ -273,19 +280,21 @@ export function ReportsPage() {
 
         {canExport && (
           <div className="reports-export-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => handleExport('pdf')}
-            >
-              <FileText size={15} /> Export PDF
-            </button>
+            {reportType !== 'daily-snapshot' && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => handleExport('pdf')}
+              >
+                <FileText size={15} /> Export PDF
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => handleExport('excel')}
             >
-              <Download size={15} /> Export Excel
+              <Download size={15} /> {reportType === 'daily-snapshot' ? 'Export Closing Excel' : 'Export Excel'}
             </button>
           </div>
         )}
@@ -296,6 +305,7 @@ export function ReportsPage() {
           { key: 'leads', label: 'Lead Report' },
           { key: 'orders', label: 'Order Report' },
           { key: 'ledger', label: 'Ledger Report' },
+          { key: 'daily-snapshot', label: 'Daily Closing Snapshot' },
         ].map((t) => (
           <button
             key={t.key}
@@ -310,27 +320,113 @@ export function ReportsPage() {
 
       {error && <div className="alert-error reports-error">{error}</div>}
 
-      <FilterBar
-        filters={[
-          { key: 'startDate', label: 'From', type: 'date', value: startDate, onChange: setStartDate },
-          { key: 'endDate', label: 'To', type: 'date', value: endDate, onChange: setEndDate },
-          ...moduleFilters,
-        ]}
-        onReset={() => {
-          setStartDate('');
-          setEndDate('');
-          setLeadCategory('');
-          setLeadStage('');
-          setOrderStatus('');
-          setVendorId('');
-          setCustomerName('');
-          setAccountType('');
-          setAccountId('');
-          setTransactionType('');
-        }}
-      />
+      {reportType === 'daily-snapshot' ? (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {snapshot?.summary && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
+              <div className="card" style={{ padding: 12 }}>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Open Leads by Stage</div>
+                <strong style={{ fontSize: 20 }}>{snapshot.summary.openLeadsCount}</strong>
+              </div>
+              <div className="card" style={{ padding: 12 }}>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Stage Changes Today</div>
+                <strong style={{ fontSize: 20 }}>{snapshot.summary.stageChangesToday}</strong>
+              </div>
+              <div className="card" style={{ padding: 12 }}>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Open Orders</div>
+                <strong style={{ fontSize: 20 }}>{snapshot.summary.openOrdersCount}</strong>
+              </div>
+              <div className="card" style={{ padding: 12 }}>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Open Vendor Purchases</div>
+                <strong style={{ fontSize: 20 }}>{snapshot.summary.openPurchasesCount}</strong>
+              </div>
+              <div className="card" style={{ padding: 12 }}>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Total Receivables</div>
+                <strong style={{ fontSize: 18 }}>{formatCurrency(snapshot.summary.totalReceivables)}</strong>
+              </div>
+            </div>
+          )}
 
-      <DataTable columns={columnsMap[reportType]} rows={records} loading={loading} />
+          <div>
+            <h3 style={{ fontSize: 14, marginBottom: 8 }}>
+              Today&apos;s New Leads &amp; Orders ({snapshot?.todayRecords?.length || 0})
+            </h3>
+            <DataTable
+              loading={loading}
+              columns={[
+                { key: 'recordType', header: 'Type', render: (r) => <StatusBadge label={r.recordType} variant="badge-new" /> },
+                { key: 'refOrStage', header: 'Order # / Stage', render: (r) => <strong>{r.refOrStage}</strong> },
+                { key: 'party', header: 'Company / Party' },
+                { key: 'mobile', header: 'Mobile' },
+                { key: 'items', header: 'Items / Product' },
+                { key: 'qty', header: 'Qty' },
+                { key: 'amount', header: 'Amount', render: (r) => (r.amount ? formatCurrency(r.amount) : '-') },
+              ]}
+              rows={snapshot?.todayRecords || []}
+            />
+          </div>
+
+          <div>
+            <h3 style={{ fontSize: 14, marginBottom: 8 }}>
+              Open Leads by Stage ({snapshot?.openLeads?.length || 0})
+            </h3>
+            <DataTable
+              loading={loading}
+              columns={[
+                { key: 'currentStage', header: 'Stage', render: (r) => <StatusBadge label={r.currentStage} variant="badge-new" /> },
+                { key: 'company', header: 'Company / Party', render: (r) => <strong>{r.companyName || r.leadName || '-'}</strong> },
+                { key: 'mobileNumber', header: 'Mobile', render: (r) => r.mobileNumber || '-' },
+                { key: 'productName', header: 'Items / Product', render: (r) => r.productName || r.requirementDetails || '-' },
+                { key: 'quantity', header: 'Qty / Size', render: (r) => r.quantity || '-' },
+                { key: 'followUpDate', header: 'Follow-Up', render: (r) => formatDate(r.followUpDate) },
+              ]}
+              rows={snapshot?.openLeads || []}
+            />
+          </div>
+
+          <div>
+            <h3 style={{ fontSize: 14, marginBottom: 8 }}>
+              Daily Activity Across All Users ({snapshot?.dailyActivity?.length || 0})
+            </h3>
+            <DataTable
+              loading={loading}
+              columns={[
+                { key: 'timestamp', header: 'Time', render: (r) => formatDate(r.timestamp) },
+                { key: 'user', header: 'User' },
+                { key: 'module', header: 'Module' },
+                { key: 'action', header: 'Action', render: (r) => <StatusBadge label={r.action} /> },
+                { key: 'entity', header: 'Party / Entity' },
+                { key: 'details', header: 'Details' },
+              ]}
+              rows={snapshot?.dailyActivity || []}
+            />
+          </div>
+        </div>
+      ) : (
+        <>
+          <FilterBar
+            filters={[
+              { key: 'startDate', label: 'From', type: 'date', value: startDate, onChange: setStartDate },
+              { key: 'endDate', label: 'To', type: 'date', value: endDate, onChange: setEndDate },
+              ...moduleFilters,
+            ]}
+            onReset={() => {
+              setStartDate('');
+              setEndDate('');
+              setLeadCategory('');
+              setLeadStage('');
+              setOrderStatus('');
+              setVendorId('');
+              setCustomerName('');
+              setAccountType('');
+              setAccountId('');
+              setTransactionType('');
+            }}
+          />
+
+          <DataTable columns={columnsMap[reportType]} rows={records} loading={loading} />
+        </>
+      )}
     </div>
   );
 }

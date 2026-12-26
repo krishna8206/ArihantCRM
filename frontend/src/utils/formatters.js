@@ -59,3 +59,10 @@ export function getFollowUpScheduleState(scheduledDate, status = 'Pending') {
   if (scheduledKey === todayKey) return 'today';
   return 'upcoming';
 }
+
+export function buildWhatsAppUrl(mobileNumber, defaultCountryCode = '91') {
+  const digits = String(mobileNumber || '').replace(/\D/g, '');
+  if (!digits) return null;
+  const fullNumber = digits.length === 10 ? `${defaultCountryCode}${digits}` : digits;
+  return `https://wa.me/${fullNumber}`;
+}

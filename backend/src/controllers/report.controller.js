@@ -63,8 +63,23 @@ const getLedgerReport = asyncHandler(async (req, res) => {
   return sendReportResponse(res, result, req.query.format, 'ledger-performance-report');
 });
 
+const getDailySnapshotReport = asyncHandler(async (req, res) => {
+  const result = await reportService.getDailyClosingSnapshotReport(req.query);
+  if (req.query.format === 'excel') {
+    await logActivity({
+      actor: req.user._id,
+      module: MODULES.REPORTS,
+      action: 'DAILY_SNAPSHOT_EXPORTED',
+      details: { format: 'excel' },
+      ipAddress: req.ip,
+    });
+  }
+  return sendReportResponse(res, result, req.query.format, 'daily-closing-snapshot');
+});
+
 module.exports = {
   getLeadReport,
   getOrderReport,
   getLedgerReport,
+  getDailySnapshotReport,
 };

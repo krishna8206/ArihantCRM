@@ -85,6 +85,11 @@ const systemConfigSchema = new mongoose.Schema(
       lastSyncedAt: { type: Date, default: null },
       lastSyncCount: { type: Number, default: 0 },
     },
+    dailyReportSettings: {
+      enabled: { type: Boolean, default: false },
+      recipients: { type: [String], default: [] },
+      lastSentAt: { type: Date, default: null },
+    },
     updatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
